@@ -63,3 +63,8 @@ test-results/
 .env
 .env.local
 .env.production
+
+# Frontend build output / deploy artifacts
+apps/frontend/hero-app/
+*.tar
+*.zip
