@@ -1,33 +1,65 @@
-node_modules/
-.angular/*
-*.pyc
-*~
-__pycache__
-dsavenv
-dsavenv_313
-elasticBeanstalk
-.mypy_cache
-/static
-.DS_Store
-db.sqlite3 
-cloud-deployment-notes.md
-dsa_cockpit.sqlite3
+# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
-# Docker & Environment files
+# compiled output
+dist
+tmp
+out-tsc
+
+# dependencies
+node_modules
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
+
+# System Files
+.DS_Store
+Thumbs.db
+*~
+
+.nx/cache
+.nx/workspace-data
+.claude/worktrees
+.claude/settings.local.json
+
+.nx/polygraph
+
+# Next.js
+.next
+out
+
+test-output
+
+# Angular
+.angular/
+
+# Playwright
+playwright-report/
+test-results/
+
+# Environment files
 .env
 .env.local
 .env.production
-docker-compose.override.yml
-
-# Logs
-logs/
-*.log
-
-# Volumes
-postgres_data/
-redis_data/
-
-# Elastic Beanstalk Files
-.elasticbeanstalk/*
-!.elasticbeanstalk/*.cfg.yml
-!.elasticbeanstalk/*.global.yml
