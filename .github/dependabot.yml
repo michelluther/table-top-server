@@ -23,6 +23,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@nx/*'
         update-types: ['version-update:semver-major']
+      # The Angular compiler pins a TypeScript minor range (Angular 22: >=6.0 <6.1),
+      # so TypeScript moves together with Angular, not on its own.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
       # All security fixes in one PR instead of one PR per package
       security:
