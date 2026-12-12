@@ -13,6 +13,8 @@ import type { RulesStreamEvent } from '@dsa-monorepo/shared-types';
 import { buildRulesIndex, openRulesIndex } from '@/lib/rules/rules-index';
 import { createRulesAskHandler } from '@/lib/rules/rules-ask-handler';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
+import { getTestPrisma, clearTestData, seedTestData } from '../../../../tests/helpers/testDb';
+import { createHeroContextLoader } from '@/lib/rules/hero-context';
 
 const fixture = fs.readFileSync(
   path.join(__dirname, '../../../../tests/fixtures/rules-reference.md'),
@@ -51,7 +53,12 @@ describe('POST /api/rules/ask', () => {
 
   it('hands the sections the question is about to the model, and not unrelated ones', async () => {
     const llm = createFakeLlm(['Drei Kupferwürfel.']);
-    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 2 });
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 2,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
 
     await readEvents(await handler(ask({ question: 'Wie funktioniert eine Kesselprobe?' })));
 
@@ -62,7 +69,12 @@ describe('POST /api/rules/ask', () => {
 
   it('always hands the conventions and the cheat sheet to the model, whatever the question', async () => {
     const llm = createFakeLlm(['Zehn Schritt.']);
-    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
 
     await readEvents(await handler(ask({ question: 'Was bewirkt ein Sandsack Ballast?' })));
 
@@ -74,7 +86,12 @@ describe('POST /api/rules/ask', () => {
 
   it('hands only the table row a question names to the model, labelled with its table', async () => {
     const llm = createFakeLlm(['3W6+2.']);
-    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
 
     const events = await readEvents(
       await handler(ask({ question: 'Wie viel Schaden macht die Kristallkanone?' }))
@@ -92,7 +109,12 @@ describe('POST /api/rules/ask', () => {
 
   it('streams the sources first, then the answer as tokens, then done', async () => {
     const llm = createFakeLlm(['Drei ', 'Kupferwürfel.']);
-    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
 
     const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
 
@@ -111,12 +133,208 @@ describe('POST /api/rules/ask', () => {
     ['no question', {}],
   ])('rejects %s without asking the model', async (_case, body) => {
     const llm = createFakeLlm(['egal']);
-    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 2 });
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 2,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
 
     const response = await handler(ask(body));
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: 'invalid_input' });
     expect(llm.calls).toHaveLength(0);
+  });
+});
+
+describe('POST /api/rules/ask with a hero', () => {
+  let dir: string;
+  let dbPath: string;
+  let heroId: number;
+
+  beforeEach(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-ask-hero-'));
+    dbPath = path.join(dir, 'rules-index.sqlite3');
+    buildRulesIndex(fixture, dbPath);
+    await clearTestData();
+    // Test Hero: MU 12, KL 11, IN 13, CH 10, FF 14, GE 12, KO 13, KK 15, LE 30, warrior
+    heroId = (await seedTestData()).testCharacter.id;
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  function handlerWith(llm: ReturnType<typeof createFakeLlm>) {
+    return createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 2,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+  }
+
+  it("hands the hero's values to the model and lists them with the sources", async () => {
+    const llm = createFakeLlm(['Acht.']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie gut ist meine Attacke?', heroId }))
+    );
+
+    const prompt = llm.calls[0].map((m) => m.content).join('\n');
+    expect(prompt).toContain('Test Hero');
+    expect(prompt).toContain('MU 12, KL 11, IN 13, CH 10, FF 14, GE 12, KO 13, KK 15');
+    expect(prompt).toContain('AT-Basis 8');
+
+    const sources = events[0];
+    expect(sources.type).toBe('sources');
+    expect(sources.type === 'sources' && sources.hero).toEqual({
+      id: heroId,
+      name: 'Test Hero',
+      values: [
+        { label: 'Eigenschaften', value: 'MU 12, KL 11, IN 13, CH 10, FF 14, GE 12, KO 13, KK 15' },
+        { label: 'Basiswerte', value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10, FK-Basis 8, MR 7' },
+        { label: 'Lebensenergie', value: '30 von 30' },
+        { label: 'Rüstung', value: 'keine angelegt' },
+      ],
+    });
+  });
+
+  it('sends no hero values when the question comes without a hero', async () => {
+    const llm = createFakeLlm(['Acht.']);
+
+    const events = await readEvents(await handlerWith(llm)(ask({ question: 'Wie gut ist meine Attacke?' })));
+
+    const prompt = llm.calls[0].map((m) => m.content).join('\n');
+    expect(prompt).not.toContain('Test Hero');
+    expect(events[0]).not.toHaveProperty('hero');
+  });
+
+  it('ends with unknown_hero, without asking the model, when the hero does not exist', async () => {
+    const llm = createFakeLlm(['egal']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie gut ist meine Attacke?', heroId: heroId + 999 }))
+    );
+
+    expect(events).toEqual([
+      {
+        type: 'error',
+        code: 'unknown_hero',
+        message: 'Diesen Helden gibt es nicht (mehr). Bitte die Heldenseite neu laden.',
+      },
+    ]);
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it('counts only the armour the hero wears', async () => {
+    const prisma = getTestPrisma();
+    const worn = await prisma.dsa_starter_armor.create({
+      data: { name: 'Lederzeug', ruestungs_schutz: 3, behinderung: 2 },
+    });
+    const carried = await prisma.dsa_starter_armor.create({
+      data: { name: 'Kettenhemd', ruestungs_schutz: 5, behinderung: 4 },
+    });
+    await prisma.dsa_starter_characterhasarmor.createMany({
+      data: [
+        { character_id: heroId, armor_id: worn.id, isEquipped: true, isCarried: true },
+        { character_id: heroId, armor_id: carried.id, isEquipped: false, isCarried: true },
+      ],
+    });
+    const llm = createFakeLlm(['BE 2.']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie stark behindert mich meine Rüstung?', heroId }))
+    );
+
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    expect(hero?.values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 2 (Lederzeug)' });
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Rüstung: RS 3, BE 2 (Lederzeug)');
+  });
+
+  it('lists the talents the question or the found sections are about, with value and probe', async () => {
+    const prisma = getTestPrisma();
+    const group = await prisma.dsa_starter_skillgroup.create({
+      data: { name: 'B', cost_per_increase: 2, title: 'Spalte B' },
+    });
+    const type = await prisma.dsa_starter_skilltype.create({
+      data: { name: 'Wissen', skill_group_id: group.id },
+    });
+    const talent = (name: string) =>
+      prisma.dsa_starter_skill.create({
+        data: {
+          name,
+          type_id: type.id,
+          behinderung: '-',
+          dice1: 'KL',
+          dice2: 'IN',
+          dice3: 'FF',
+          basis: false,
+          weaponSkill: false,
+        },
+      });
+    const laternen = await talent('Laternenkunde');
+    const seil = await talent('Seilkunde');
+    await prisma.dsa_starter_actualskill.createMany({
+      data: [
+        { character_id: heroId, skill_id: laternen.id, value: 5 },
+        { character_id: heroId, skill_id: seil.id, value: 9 },
+      ],
+    });
+    const llm = createFakeLlm(['Halb so weit.']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie weit leuchtet meine Sturmlaterne im Nebel?', heroId }))
+    );
+
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    expect(hero?.values).toContainEqual({ label: 'Talente', value: 'Laternenkunde 5 (KL/IN/FF)' });
+    expect(JSON.stringify(hero)).not.toContain('Seilkunde');
+    expect(llm.calls[0].map((m) => m.content).join('\n')).not.toContain('Seilkunde');
+  });
+
+  it("adds a magic user's astral energy and the spells the question is about", async () => {
+    const prisma = getTestPrisma();
+    const mageType = await prisma.dsa_starter_herotype.findFirstOrThrow({ where: { knowsMagic: true } });
+    // AE basis (MU 12 + IN 13 + CH 10) / 2 = 17.5 -> 18, +12 modifier = 30; 5 spent
+    await prisma.dsa_starter_character.update({
+      where: { id: heroId },
+      data: { type_id: mageType.id, magic_energy_modifier: 12, magic_energy_lost: 5 },
+    });
+    const complexity = await prisma.dsa_starter_skillgroup.create({
+      data: { name: 'C', cost_per_increase: 3, title: 'Spalte C' },
+    });
+    const spellType = await prisma.dsa_starter_spelltype.create({ data: { name: 'Illusion' } });
+    const spell = (name: string) =>
+      prisma.dsa_starter_spell.create({
+        data: {
+          name,
+          dice1: 'KL',
+          dice2: 'IN',
+          dice3: 'CH',
+          basis: false,
+          type_id: spellType.id,
+          complexity_id: complexity.id,
+        },
+      });
+    const glanz = await spell('Laternenglanz');
+    const nebel = await spell('Nebelwand');
+    await prisma.dsa_starter_actualspellskill.createMany({
+      data: [
+        { character_id: heroId, spell_id: glanz.id, value: 7 },
+        { character_id: heroId, spell_id: nebel.id, value: 3 },
+      ],
+    });
+    const llm = createFakeLlm(['Eine Stunde.']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie lange hält mein Laternenglanz?', heroId }))
+    );
+
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    expect(hero?.values).toContainEqual({ label: 'Astralenergie', value: '25 von 30' });
+    expect(hero?.values).toContainEqual({ label: 'Zauber', value: 'Laternenglanz 7 (KL/IN/CH)' });
+    expect(JSON.stringify(hero)).not.toContain('Nebelwand');
   });
 });
