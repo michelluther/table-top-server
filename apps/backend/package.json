@@ -15,6 +15,7 @@
     "user:reset": "tsx scripts/manage-user.ts reset",
     "rules:index": "tsx scripts/build-rules-index.ts",
     "rules:eval": "tsx scripts/rules-eval.ts",
+    "rules:review": "tsx scripts/rules-review.ts",
     "prisma:generate": "prisma generate"
   },
   "dependencies": {

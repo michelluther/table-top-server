@@ -1,0 +1,205 @@
+/**
+ * Rules review: the GM grades the answers of evaluation runs side by side.
+ *
+ * Builds a self-contained page from the local result files (`rules:eval --full`)
+ * and tallies the grades per run. Results and grades quote the rulebook, so the
+ * page is only ever served locally (see scripts/rules-review.ts), never published.
+ */
+
+import type { RulesEvaluationResult } from './rules-evaluation';
+
+export type RulesGrade = 'correct' | 'partial' | 'wrong';
+
+export interface RulesGradeEntry {
+  grade: RulesGrade | null;
+  comment: string;
+}
+
+/** Grades by run id (result file name), then by question index. */
+export type RulesGrades = Record<string, Record<number, RulesGradeEntry>>;
+
+export interface RulesReviewRun {
+  /** Result file name, e.g. results-full-2026-12-12T13-59-12-779Z.json */
+  id: string;
+  /** Short description of the settings, e.g. "qwen3.6 · reasoning none · top-k 6". */
+  label: string;
+  questionCount: number;
+}
+
+export interface RulesReviewRunData extends RulesReviewRun {
+  results: RulesEvaluationResult[];
+}
+
+export interface RulesGradeSummary {
+  id: string;
+  label: string;
+  correct: number;
+  partial: number;
+  wrong: number;
+  ungraded: number;
+}
+
+export function summarizeGrades(runs: RulesReviewRun[], grades: RulesGrades): RulesGradeSummary[] {
+  return runs.map(({ id, label, questionCount }) => {
+    const counts = { correct: 0, partial: 0, wrong: 0 };
+    for (let i = 0; i < questionCount; i++) {
+      const grade = grades[id]?.[i]?.grade;
+      if (grade) counts[grade]++;
+    }
+    const graded = counts.correct + counts.partial + counts.wrong;
+    return { id, label, ...counts, ungraded: questionCount - graded };
+  });
+}
+
+/** JSON that is safe inside a <script> element. */
+function scriptJson(value: unknown): string {
+  // Escaping < keeps </script> and <!-- inside answers from ending the element.
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+/**
+ * The review page. All content is rendered in the browser with textContent,
+ * so answers and questions are never interpreted as HTML.
+ */
+export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades): string {
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regelfragen bewerten</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fffaf0; --fg: #2b1d10; --muted: #6b5a44; --line: #d9c9a8; --card: #fff;
+    --ok: #2e7d32; --part: #b26a00; --bad: #b3261e; --accent: #5b3a1e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1a16; --fg: #eee6da; --muted: #b3a690; --line: #4a4036; --card: #26221d;
+    --ok: #81c784; --part: #ffb74d; --bad: #ef9a9a; --accent: #d7b48a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: .75rem 1.25rem; }
+  h1 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  .summary { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .9rem; }
+  .summary b { font-variant-numeric: tabular-nums; }
+  .status { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  main { padding: 1rem 1.25rem 4rem; max-width: 110rem; margin: 0 auto; }
+  .question { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; margin-bottom: 1.25rem; }
+  .question > .head { padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+  .question h2 { font-size: 1rem; margin: 0 0 .35rem; }
+  .meta { color: var(--muted); font-size: .85rem; display: grid; gap: .15rem; }
+  .meta b { color: var(--fg); font-weight: 600; }
+  .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+  .run { padding: .75rem 1rem; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .run:first-child { border-left: none; }
+  .run h3 { font-size: .85rem; margin: 0; color: var(--accent); }
+  .facts { font-size: .8rem; color: var(--muted); }
+  .missing { color: var(--bad); font-weight: 600; }
+  .answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
+  .error { color: var(--bad); }
+  .grade { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .grade button { font: inherit; font-size: .85rem; padding: .25rem .7rem; border-radius: 1rem; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  .grade button[aria-pressed="true"][data-grade="correct"] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
+  .grade button[aria-pressed="true"][data-grade="partial"] { background: var(--part); border-color: var(--part); color: var(--bg); }
+  .grade button[aria-pressed="true"][data-grade="wrong"] { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+  textarea { width: 100%; font: inherit; font-size: .85rem; padding: .35rem; border: 1px solid var(--line); border-radius: .35rem; background: transparent; color: var(--fg); resize: vertical; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Regelfragen bewerten</h1>
+  <div class="summary" id="summary"></div>
+</header>
+<main id="questions"></main>
+<script type="application/json" id="data">${scriptJson({ runs, grades })}</script>
+<script>
+(() => {
+  const { runs, grades } = JSON.parse(document.getElementById('data').textContent);
+  const LABELS = { correct: 'richtig', partial: 'teilweise', wrong: 'falsch' };
+  const el = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    for (const child of children) if (child != null) node.append(child);
+    return node;
+  };
+  const entry = (runId, i) => ((grades[runId] ??= {})[i] ??= { grade: null, comment: '' });
+  const seconds = (ms) => (ms == null ? '–' : (ms / 1000).toFixed(1) + ' s');
+
+  let status;
+  function renderSummary() {
+    const box = document.getElementById('summary');
+    box.replaceChildren();
+    for (const run of runs) {
+      const counts = { correct: 0, partial: 0, wrong: 0 };
+      for (let i = 0; i < run.questionCount; i++) {
+        const g = grades[run.id]?.[i]?.grade;
+        if (g) counts[g]++;
+      }
+      const open = run.questionCount - counts.correct - counts.partial - counts.wrong;
+      box.append(el('span', {}, run.label + ': ',
+        el('b', { textContent: counts.correct }), ' richtig · ',
+        el('b', { textContent: counts.partial }), ' teilweise · ',
+        el('b', { textContent: counts.wrong }), ' falsch · ',
+        el('b', { textContent: open }), ' offen'));
+    }
+    status = el('span', { className: 'status', textContent: status?.textContent ?? '' });
+    box.append(status);
+  }
+
+  let saveTimer;
+  function save() {
+    clearTimeout(saveTimer);
+    status.textContent = 'speichert…';
+    saveTimer = setTimeout(async () => {
+      try {
+        const res = await fetch('/grades', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(grades) });
+        status.textContent = res.ok ? 'gespeichert' : 'Speichern fehlgeschlagen (HTTP ' + res.status + ')';
+      } catch {
+        status.textContent = 'Speichern fehlgeschlagen – läuft der Server noch?';
+      }
+    }, 400);
+  }
+
+  const container = document.getElementById('questions');
+  const first = runs[0]?.results ?? [];
+  first.forEach((q, i) => {
+    const meta = el('div', { className: 'meta' },
+      el('div', {}, el('b', { textContent: 'Erwartete Abschnitte: ' }), q.expectedSections.length ? q.expectedSections.join(', ') : 'keine (nicht abgedeckt)'),
+      q.expectedResult ? el('div', {}, el('b', { textContent: 'Erwartetes Ergebnis: ' }), q.expectedResult) : null,
+      q.heroId ? el('div', {}, el('b', { textContent: 'Held: ' }), '#' + q.heroId) : null,
+      q.note ? el('div', {}, el('b', { textContent: 'Notiz: ' }), q.note) : null);
+    const runsBox = el('div', { className: 'runs' });
+    for (const run of runs) {
+      const r = run.results[i];
+      if (!r) continue;
+      const e = entry(run.id, i);
+      const facts = el('div', { className: 'facts' },
+        'Gefunden: ' + (r.retrievedSections.join(', ') || '–'),
+        r.missingSections.length ? el('span', { className: 'missing', textContent: ' · fehlt: ' + r.missingSections.join(', ') }) : null,
+        ' · erstes Wort ' + seconds(r.msToFirstToken) + ' · gesamt ' + seconds(r.msTotal) + (r.thought ? ' · mit Nachdenken' : ''));
+      const answer = r.error ? el('div', { className: 'answer error', textContent: r.error }) : el('div', { className: 'answer', textContent: r.answer || '(keine Antwort)' });
+      const buttons = Object.entries(LABELS).map(([grade, label]) => {
+        const b = el('button', { type: 'button', textContent: label });
+        b.dataset.grade = grade;
+        b.setAttribute('aria-pressed', String(e.grade === grade));
+        b.addEventListener('click', () => {
+          e.grade = e.grade === grade ? null : grade;
+          for (const other of buttons) other.setAttribute('aria-pressed', String(e.grade === other.dataset.grade));
+          renderSummary();
+          save();
+        });
+        return b;
+      });
+      const comment = el('textarea', { rows: 2, placeholder: 'Kommentar (was fehlt, was ist falsch?)', value: e.comment });
+      comment.addEventListener('input', () => { e.comment = comment.value; save(); });
+      runsBox.append(el('section', { className: 'run' },
+        el('h3', { textContent: run.label }), facts, answer,
+        el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
+    }
+    container.append(el('article', { className: 'question' },
+      el('div', { className: 'head' }, el('h2', { textContent: (i + 1) + '. ' + q.question }), meta), runsBox));
+  });
+  renderSummary();
+})();
+</script>
+</body>
+</html>
+`;
+}
