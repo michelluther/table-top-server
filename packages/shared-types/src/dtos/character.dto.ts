@@ -36,6 +36,21 @@ export interface CharacterListDto {
 }
 
 /**
+ * Max LE/AE split into its parts: max = basis + modifier + bought.
+ * The basis is derived from the current attributes.
+ */
+export interface EnergyBreakdownDto {
+  basis: number;
+  /** Race/culture/profession bonuses and advantages/disadvantages (signed) */
+  modifier: number;
+  /** Points bought with AP (Zukauf) */
+  bought: number;
+  /** Cap for bought points: KO/2 for LE, CH for AE */
+  boughtMax: number;
+  max: number;
+}
+
+/**
  * Character Detail DTO - complete character data
  * Used for displaying and editing a single character
  */
@@ -48,10 +63,14 @@ export interface CharacterDetailDto {
   // Stats
   experience: number;
   experienceUsed: number;
+  /** Max LE: lifeBreakdown.max */
   life: number;
   lifeLost: number;
+  lifeBreakdown: EnergyBreakdownDto;
+  /** Max AE: magicEnergyBreakdown.max (0 for characters that do not know magic) */
   magicEnergy: number;
   magicEnergyLost: number;
+  magicEnergyBreakdown: EnergyBreakdownDto;
 
   // Attributes (DSA stats)
   MU: number; // Mut (Courage)
@@ -182,9 +201,15 @@ export interface CharacterWithAbilitiesDto extends CharacterDetailDto {
  * Character Stats Update DTO - for partial updates
  */
 export interface CharacterStatsUpdateDto {
-  life?: number;
+  /** Signed LE modifier (race/culture/profession, advantages/disadvantages); max LE is derived */
+  lifeModifier?: number;
+  /** LE bought with AP, at most KO/2 */
+  lifeBought?: number;
   lifeLost?: number;
-  magicEnergy?: number;
+  /** Signed AE modifier (e.g. Vollzauberer +12); max AE is derived */
+  magicEnergyModifier?: number;
+  /** AE bought with AP, at most CH */
+  magicEnergyBought?: number;
   magicEnergyLost?: number;
   experience?: number;
   experienceUsed?: number;
@@ -201,7 +226,14 @@ export interface CreateCharacterDto {
 
   // Optional initial values
   experience?: number;
-  life?: number;
+  /** Signed LE modifier (race/culture/profession, advantages/disadvantages); max LE is derived */
+  lifeModifier?: number;
+  /** LE bought with AP, at most KO/2 */
+  lifeBought?: number;
+  /** Signed AE modifier (e.g. Vollzauberer +12); max AE is derived */
+  magicEnergyModifier?: number;
+  /** AE bought with AP, at most CH */
+  magicEnergyBought?: number;
   culture?: string;
   gender?: string;
   size?: number;
@@ -229,9 +261,15 @@ export interface UpdateCharacterDto {
   // Stats
   experience?: number;
   experienceUsed?: number;
-  life?: number;
+  /** Signed LE modifier (race/culture/profession, advantages/disadvantages); max LE is derived */
+  lifeModifier?: number;
+  /** LE bought with AP, at most KO/2 */
+  lifeBought?: number;
   lifeLost?: number;
-  magicEnergy?: number;
+  /** Signed AE modifier (e.g. Vollzauberer +12); max AE is derived */
+  magicEnergyModifier?: number;
+  /** AE bought with AP, at most CH */
+  magicEnergyBought?: number;
   magicEnergyLost?: number;
 
   // Attributes

@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, ASTRAL_INPUTS_SELECT, withEnergyTotals } from '@/lib/character-energies';
 
 /**
  * Get adventure by ID
@@ -39,9 +40,10 @@ export const GET = withAuth(
                   id: true,
                   name: true,
                   avatar_small: true,
-                  life: true,
+                  ...LIFE_INPUTS_SELECT,
                   life_lost: true,
-                  magic_energy: true,
+                  ...ASTRAL_INPUTS_SELECT,
+                  dsa_starter_herotype: { select: { knowsMagic: true } },
                   magic_energy_lost: true,
                 },
               },
@@ -100,7 +102,15 @@ export const GET = withAuth(
         );
       }
 
-      return NextResponse.json({ adventure });
+      return NextResponse.json({
+        adventure: {
+          ...adventure,
+          dsa_starter_adventurecharacter: adventure.dsa_starter_adventurecharacter.map((entry) => ({
+            ...entry,
+            dsa_starter_character: entry.dsa_starter_character && withEnergyTotals(entry.dsa_starter_character),
+          })),
+        },
+      });
     } catch (error) {
       console.error('[API] Error fetching adventure:', error);
       return NextResponse.json(

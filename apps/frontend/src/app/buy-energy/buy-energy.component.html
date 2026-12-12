@@ -1,0 +1,18 @@
+<div class="flex-col center">
+  <button (click)="requestPurchase()" [disabled]="!canBuy">
+    <div class="buyEnergyContainer flex-row">
+      <div class="energyName">{{ name }}</div>
+      <div class="targetValue"><i class="fa fa-tachometer"></i> {{ breakdown.max + 1 }}</div>
+      <div class="costOfRaise"><i class="fa fa-dollar"></i> {{ atCap ? '–' : cost }}</div>
+    </div>
+    <div class="boughtInfo">
+      Zukauf {{ breakdown.bought }}/{{ breakdown.boughtMax }} ({{ capName }})
+      <span *ngIf="atCap"> · Maximum erreicht</span>
+      <span *ngIf="!atCap && cost !== undefined && !affordable"> · zu wenig AP</span>
+    </div>
+  </button>
+
+  <confirmation-sheet *ngIf="state === 'toBeConfirmed'"
+    confirmationText="Zahle {{ cost }} um {{ name }} auf {{ breakdown.max + 1 }} zu steigern?"
+    (confirm)="confirmPurchase()" (cancel)="cancelPurchase()"></confirmation-sheet>
+</div>

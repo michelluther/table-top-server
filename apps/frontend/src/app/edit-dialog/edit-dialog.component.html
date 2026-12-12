@@ -3,6 +3,13 @@
     <div class="sheet flex-col center" *ngIf="hero">
       <h2>Punkte einsetzen</h2>
       <div>{{ hero.availablePoints }}</div>
+      <button
+        class="navigationButton"
+        *ngIf="state !== 'initial'"
+        (click)="setState('initial')"
+      >
+        <i class="fa fa-arrow-left"></i> Zurück
+      </button>
       <div id="firstStep" *ngIf="state === 'initial'" class="flex-col center">
         <h3>Was möchtest Du mit {{ hero.name }} tun?</h3>
         <div class="flex-col">
@@ -19,6 +26,30 @@
           >
             Zauberfertigkeit steigern
           </button>
+          <button class="navigationButton" (click)="setState('buyEnergy')">
+            {{ hero.knowsMagic === true ? 'LE / AE zukaufen' : 'Lebensenergie zukaufen' }}
+          </button>
+        </div>
+      </div>
+      <div
+        id="buyEnergy"
+        *ngIf="state === 'buyEnergy'"
+        class="flex-col center"
+      >
+        <h3>Was möchtest Du zukaufen?</h3>
+        <div class="navigationButton flex-item">
+          <buy-energy
+            [hero]="hero"
+            energy="life"
+            [cost]="getCostOfEnergyPurchase('life')"
+          ></buy-energy>
+        </div>
+        <div class="navigationButton flex-item" *ngIf="hero.knowsMagic === true">
+          <buy-energy
+            [hero]="hero"
+            energy="astral"
+            [cost]="getCostOfEnergyPurchase('astral')"
+          ></buy-energy>
         </div>
       </div>
       <div

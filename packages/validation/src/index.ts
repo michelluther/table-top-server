@@ -62,9 +62,18 @@ export const createCharacterSchema = z.object({
 
   // Initial values
   experience: z.number().int().min(0).default(0),
-  life: z.number().int().positive(),
-  magicEnergy: z.number().int().min(0).default(0),
+  // Max LE/AE are derived from the attributes; only modifier and bought points are stored
+  lifeModifier: z.number().int().default(0),
+  lifeBought: z.number().int().min(0).default(0),
+  magicEnergyModifier: z.number().int().default(0),
+  magicEnergyBought: z.number().int().min(0).default(0),
   armor: z.number().int().min(0).default(0),
+}).refine((data) => data.lifeBought <= Math.round(data.KO / 2), {
+  message: 'Bought LE cannot exceed KO/2',
+  path: ['lifeBought'],
+}).refine((data) => data.magicEnergyBought <= data.CH, {
+  message: 'Bought AE cannot exceed CH',
+  path: ['magicEnergyBought'],
 });
 
 /**
@@ -87,23 +96,17 @@ export const updateCharacterSchema = z.object({
  * Character stats update schema
  */
 export const updateCharacterStatsSchema = z.object({
-  life: z.number().int().min(0).optional(),
+  // Caps (KO/2, CH) depend on the stored attributes and are checked server-side
+  lifeModifier: z.number().int().optional(),
+  lifeBought: z.number().int().min(0).optional(),
   lifeLost: z.number().int().min(0).optional(),
-  magicEnergy: z.number().int().min(0).optional(),
+  magicEnergyModifier: z.number().int().optional(),
+  magicEnergyBought: z.number().int().min(0).optional(),
   magicEnergyLost: z.number().int().min(0).optional(),
   experience: z.number().int().min(0).optional(),
   experienceUsed: z.number().int().min(0).optional(),
   armor: z.number().int().min(0).optional(),
-}).refine(
-  (data) => {
-    // Ensure lifeLost doesn't exceed life if both are provided
-    if (data.life !== undefined && data.lifeLost !== undefined) {
-      return data.lifeLost <= data.life;
-    }
-    return true;
-  },
-  { message: 'Life lost cannot exceed total life' }
-);
+});
 
 /**
  * Character money update schema

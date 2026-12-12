@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { findEnergyUpdateError, withEnergyTotals } from '@/lib/character-energies';
 
 /**
  * Get character by ID
@@ -88,7 +89,7 @@ export const GET = withAuth(
         );
       }
 
-      return NextResponse.json({ character });
+      return NextResponse.json({ character: withEnergyTotals(character) });
     } catch (error) {
       console.error('[API] Error fetching character:', error);
       return NextResponse.json(
@@ -138,7 +139,8 @@ export const PATCH = withAuth(
         'type_id',
         'race_id',
         'experience',
-        'life',
+        'life_modifier',
+        'life_bought',
         'culture',
         'gender',
         'size',
@@ -147,7 +149,8 @@ export const PATCH = withAuth(
         'life_lost',
         'avatar',
         'avatar_small',
-        'magic_energy',
+        'magic_energy_modifier',
+        'magic_energy_bought',
         'magic_energy_lost',
         'armor',
         'money_dukaten',
@@ -179,6 +182,13 @@ export const PATCH = withAuth(
         );
       }
 
+      // Max LE/AE are derived; only their modifier and bought points are
+      // stored, and the bought points are capped by KO/2 and CH.
+      const energyError = findEnergyUpdateError(existingCharacter, updateData);
+      if (energyError) {
+        return NextResponse.json({ error: energyError }, { status: 400 });
+      }
+
       const updatedCharacter = await prisma.dsa_starter_character.update({
         where: { id: characterId },
         data: updateData,
@@ -188,7 +198,7 @@ export const PATCH = withAuth(
         },
       });
 
-      return NextResponse.json({ character: updatedCharacter });
+      return NextResponse.json({ character: withEnergyTotals(updatedCharacter) });
     } catch (error) {
       console.error('[API] Error updating character:', error);
       return NextResponse.json(

@@ -114,6 +114,16 @@ export class HeroLifeService {
                     hero.getAttribute(messageData['attribute']).value = messageData['value']
                     this.toastr.success(`${hero.name} hat die Eigenschaft ${hero.getAttribute(messageData['attribute']).name} gesteigert!`, 'Bäähm!')
                     break;
+                case 'buyEnergy':
+                    // The server priced the point; take its values as they are.
+                    if (messageData['energy'] === 'life') {
+                        hero.lifeBought = messageData['bought'];
+                    } else {
+                        hero.magicEnergyBought = messageData['bought'];
+                    }
+                    hero.experience_used = messageData['experienceUsed'];
+                    this.toastr.success(`${hero.name} hat ${messageData['energy'] === 'life' ? 'Lebensenergie' : 'Astralenergie'} zugekauft!`, 'Bäähm!')
+                    break;
                 case 'addWeapon':
                     this.skillService.getSkill(messageData['skill']).then(skill => {
                         hero.addWeapon(new Weapon(

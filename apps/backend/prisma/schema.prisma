@@ -240,17 +240,23 @@ model dsa_starter_character {
   type_id                             Int
   race_id                             Int
   experience                          Int
-  life                                Int
   culture                             String
   gender                              String
   size                                Int
   social_rank                         Int
   experience_used                     Int
   life_lost                           Int
+  /// Race/culture/profession bonuses and advantages/disadvantages (signed). Max LE = basis from KO/KK + modifier + bought.
+  life_modifier                       Int                                   @default(0)
+  /// LE bought with AP (Zukauf), at most KO/2.
+  life_bought                         Int                                   @default(0)
   avatar                              String?
   avatar_small                        String?
-  magic_energy                        Int
   magic_energy_lost                   Int
+  /// Race/profession bonuses (e.g. Vollzauberer +12) and advantages/disadvantages (signed). Max AE = basis from MU/IN/CH + modifier + bought.
+  magic_energy_modifier               Int                                   @default(0)
+  /// AE bought with AP (Zukauf), at most CH.
+  magic_energy_bought                 Int                                   @default(0)
   armor                               Int
   money_dukaten                       Int
   money_heller                        Int

@@ -8,6 +8,7 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, ASTRAL_INPUTS_SELECT, withEnergyTotals } from '@/lib/character-energies';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -55,9 +56,9 @@ export default async function AdventureDetailPage({
               id: true,
               name: true,
               avatar_small: true,
-              life: true,
+              ...LIFE_INPUTS_SELECT,
               life_lost: true,
-              magic_energy: true,
+              ...ASTRAL_INPUTS_SELECT,
               magic_energy_lost: true,
               dsa_starter_race: {
                 select: {
@@ -67,6 +68,7 @@ export default async function AdventureDetailPage({
               dsa_starter_herotype: {
                 select: {
                   name: true,
+                  knowsMagic: true,
                 },
               },
             },
@@ -243,7 +245,7 @@ export default async function AdventureDetailPage({
                 </TableHeader>
                 <TableBody>
                   {heroes.map((participant) => {
-                    const char = participant.dsa_starter_character!;
+                    const char = withEnergyTotals(participant.dsa_starter_character!);
                     const currentLife = char.life - char.life_lost;
                     const currentMagic = char.magic_energy - char.magic_energy_lost;
 

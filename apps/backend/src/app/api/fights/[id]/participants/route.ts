@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, withCharacterLifeTotal } from '@/lib/character-energies';
 
 /**
  * Add participant to fight
@@ -118,7 +119,7 @@ export const POST = withAuth(
             select: {
               id: true,
               name: true,
-              life: true,
+              ...LIFE_INPUTS_SELECT,
               life_lost: true,
             },
           },
@@ -132,7 +133,10 @@ export const POST = withAuth(
         },
       });
 
-      return NextResponse.json({ participant }, { status: 201 });
+      return NextResponse.json(
+        { participant: withCharacterLifeTotal(participant) },
+        { status: 201 }
+      );
     } catch (error) {
       console.error('[API] Error adding participant to fight:', error);
       return NextResponse.json(
