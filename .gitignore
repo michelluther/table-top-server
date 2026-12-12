@@ -68,3 +68,6 @@ test-results/
 apps/frontend/hero-app/
 *.tar
 *.zip
+
+# DSA rules skill: summary of copyrighted rulebook, keep out of the public repo
+.claude/skills/dsa-regelfragen/
