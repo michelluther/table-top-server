@@ -54,6 +54,16 @@ export type {
 } from './websocket/events.types';
 
 // ==========================================
+// Rules Questions
+// ==========================================
+
+export type {
+  RulesQuestionDto,
+  RulesSourceDto,
+  RulesStreamEvent,
+} from './rules/rules.types';
+
+// ==========================================
 // Legacy exports for backward compatibility
 // (to be removed after frontend migration)
 // ==========================================
