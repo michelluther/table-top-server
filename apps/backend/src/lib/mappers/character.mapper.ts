@@ -26,6 +26,8 @@ import type {
   WeaponDto,
 } from '@dsa-monorepo/shared-types';
 
+import { characterLife, characterAstralEnergy } from '../character-energies';
+
 /**
  * Map Prisma HeroType to DTO
  */
@@ -121,6 +123,12 @@ export function mapCharacterToDetailDto(
     dsa_starter_characterhasarmor?: Array<{ dsa_starter_armor: dsa_starter_armor; isEquipped: boolean; isCarried: boolean }>;
   }
 ): CharacterDetailDto {
+  const lifeBreakdown = characterLife(character);
+  const magicEnergyBreakdown = characterAstralEnergy(
+    character,
+    character.dsa_starter_herotype.knowsMagic
+  );
+
   return {
     id: character.id,
     name: character.name,
@@ -130,10 +138,12 @@ export function mapCharacterToDetailDto(
     // Stats
     experience: character.experience,
     experienceUsed: character.experience_used,
-    life: character.life,
+    life: lifeBreakdown.max,
     lifeLost: character.life_lost,
-    magicEnergy: character.magic_energy,
+    lifeBreakdown,
+    magicEnergy: magicEnergyBreakdown.max,
     magicEnergyLost: character.magic_energy_lost,
+    magicEnergyBreakdown,
 
     // Attributes (DSA stats) - already uppercase in DB
     MU: character.MU,
@@ -206,7 +216,7 @@ export function mapCharacterToListDto(
     isHero: character.isHero,
     heroTypeName: character.dsa_starter_herotype.name,
     raceName: character.dsa_starter_race.name,
-    life: character.life,
+    life: characterLife(character).max,
     lifeLost: character.life_lost,
     avatarSmall: character.avatar_small ? `/avatars/${character.avatar_small}` : null,
   };

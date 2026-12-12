@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, ASTRAL_INPUTS_SELECT, withEnergyTotals } from '@/lib/character-energies';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,7 +34,7 @@ export default async function CharactersPage() {
   }
 
   // Fetch characters server-side
-  const characters = await prisma.dsa_starter_character.findMany({
+  const characterRows = await prisma.dsa_starter_character.findMany({
     where: {
       isHero: true,
     },
@@ -42,9 +43,9 @@ export default async function CharactersPage() {
       name: true,
       created_date: true,
       experience: true,
-      life: true,
+      ...LIFE_INPUTS_SELECT,
       life_lost: true,
-      magic_energy: true,
+      ...ASTRAL_INPUTS_SELECT,
       magic_energy_lost: true,
       avatar_small: true,
       gender: true,
@@ -64,6 +65,7 @@ export default async function CharactersPage() {
       name: 'asc',
     },
   });
+  const characters = characterRows.map(withEnergyTotals);
 
   return (
     <div className="min-h-screen bg-background">

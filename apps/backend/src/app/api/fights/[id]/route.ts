@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, withCharacterLifeTotal } from '@/lib/character-energies';
 
 /**
  * Get fight by ID
@@ -44,7 +45,7 @@ export const GET = withAuth(
                 select: {
                   id: true,
                   name: true,
-                  life: true,
+                  ...LIFE_INPUTS_SELECT,
                   life_lost: true,
                   MU: true,
                   KL: true,
@@ -86,7 +87,15 @@ export const GET = withAuth(
         );
       }
 
-      return NextResponse.json({ fight });
+      return NextResponse.json({
+        fight: {
+          ...fight,
+          dsa_starter_fightparticipation:
+            fight.dsa_starter_fightparticipation.map((participation) =>
+              withCharacterLifeTotal(participation)
+            ),
+        },
+      });
     } catch (error) {
       console.error('[API] Error fetching fight:', error);
       return NextResponse.json(

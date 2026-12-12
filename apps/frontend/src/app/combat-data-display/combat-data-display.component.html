@@ -16,6 +16,18 @@
         <label class="long">Initiative:&nbsp;</label> {{ hero.initiative }}
       </div>
     </div>
+    <div class="flex-row">
+      <div class="flex-item" title="Basis (KO+KO+KK)/2 + Modifikator + Zukauf (max. KO/2)">
+        <label class="long">Lebensenergie:&nbsp;</label> {{ hero.life }}
+        (Basis {{ hero.lifeBreakdown.basis }} · Mod. {{ hero.lifeBreakdown.modifier }}
+        · Zukauf {{ hero.lifeBreakdown.bought }}/{{ hero.lifeBreakdown.boughtMax }})
+      </div>
+      <div class="flex-item" *ngIf="hero.knowsMagic" title="Basis (MU+IN+CH)/2 + Modifikator + Zukauf (max. CH)">
+        <label class="long">Astralenergie:&nbsp;</label> {{ hero.magicEnergy }}
+        (Basis {{ hero.magicEnergyBreakdown.basis }} · Mod. {{ hero.magicEnergyBreakdown.modifier }}
+        · Zukauf {{ hero.magicEnergyBreakdown.bought }}/{{ hero.magicEnergyBreakdown.boughtMax }})
+      </div>
+    </div>
   </div>
   <div class="padded flex-item flex-col">
     <h4>Aktuelle Werte</h4>

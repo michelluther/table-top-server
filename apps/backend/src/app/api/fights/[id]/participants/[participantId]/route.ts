@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { LIFE_INPUTS_SELECT, withCharacterLifeTotal } from '@/lib/character-energies';
 
 /**
  * Update fight participant
@@ -78,7 +79,7 @@ export const PATCH = withAuth(
             select: {
               id: true,
               name: true,
-              life: true,
+              ...LIFE_INPUTS_SELECT,
               life_lost: true,
             },
           },
@@ -92,7 +93,7 @@ export const PATCH = withAuth(
         },
       });
 
-      return NextResponse.json({ participant: updatedParticipant });
+      return NextResponse.json({ participant: withCharacterLifeTotal(updatedParticipant) });
     } catch (error) {
       console.error('[API] Error updating participant:', error);
       return NextResponse.json(

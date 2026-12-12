@@ -16,6 +16,7 @@ import { SpellService } from "./spells.service";
 import { Weapon } from './weapon';
 import { WeaponSkillDistribution } from "./weaponSkillDistribution";
 import { CharacterDetailDto } from '../../../../../packages/shared-types/src/dtos/character.dto';
+import { lifeEnergy, astralEnergy, EnergyBreakdown } from '../../../../../packages/constants/src/derived-energies';
 
 export class Hero implements Combatant {
 
@@ -44,10 +45,14 @@ export class Hero implements Combatant {
   KK: number;
   KO: number;
 
-  life: number;
+  // Max LE/AE are derived from the current attributes (see lifeBreakdown /
+  // magicEnergyBreakdown); only the modifier and the bought points are data.
+  lifeModifier: number;
+  lifeBought: number;
   life_lost: number;
 
-  magicEnergy: number;
+  magicEnergyModifier: number;
+  magicEnergyBought: number;
   magicEnergy_lost: number;
 
   experience_used: number;
@@ -176,8 +181,10 @@ export class Hero implements Combatant {
     this.KO = dataObject['KO'];
     this.KK = dataObject['KK'];
 
-    this.life = dataObject['life'];
-    this.magicEnergy = dataObject['magicEnergy'] ?? dataObject['magic_energy'];
+    this.lifeModifier = dataObject.lifeBreakdown?.modifier ?? 0;
+    this.lifeBought = dataObject.lifeBreakdown?.bought ?? 0;
+    this.magicEnergyModifier = dataObject.magicEnergyBreakdown?.modifier ?? 0;
+    this.magicEnergyBought = dataObject.magicEnergyBreakdown?.bought ?? 0;
     this.magicEnergy_lost = dataObject['magicEnergyLost'] ?? dataObject['magic_energy_lost'];
     this.magieresistenz = dataObject['magieresistenz'];
     this.name = dataObject['name'];
@@ -515,6 +522,40 @@ export class Hero implements Combatant {
 
   get currentWeaponDamageText(): string {
     return this._currentWeapon ? this._currentWeapon.damageText : '0'
+  }
+
+  // Prefer the attribute objects: raising an attribute updates those in place.
+  private attributeValue(id: 'MU' | 'IN' | 'CH' | 'KO' | 'KK'): number {
+    const attribute = this.attributes && this.getAttribute(id)
+    return attribute ? attribute.value : this[id]
+  }
+
+  get lifeBreakdown(): EnergyBreakdown {
+    return lifeEnergy({
+      KO: this.attributeValue('KO'),
+      KK: this.attributeValue('KK'),
+      modifier: this.lifeModifier,
+      bought: this.lifeBought,
+    })
+  }
+
+  get life(): number {
+    return this.lifeBreakdown.max
+  }
+
+  get magicEnergyBreakdown(): EnergyBreakdown {
+    return astralEnergy({
+      MU: this.attributeValue('MU'),
+      IN: this.attributeValue('IN'),
+      CH: this.attributeValue('CH'),
+      modifier: this.magicEnergyModifier,
+      bought: this.magicEnergyBought,
+      knowsMagic: !!this.knowsMagic,
+    })
+  }
+
+  get magicEnergy(): number {
+    return this.magicEnergyBreakdown.max
   }
 
   get currentLife(): number {

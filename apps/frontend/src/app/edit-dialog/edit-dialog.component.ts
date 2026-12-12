@@ -11,6 +11,7 @@ import { Hero } from 'app/domain/hero';
 import { EditAttributeComponent } from 'app/edit-attribute/edit-attribute.component';
 import { HeroService } from '../domain/hero.service';
 import { ActualSpell } from 'app/domain/actualSpell';
+import { ENERGY_PURCHASE_COLUMN, EnergyKind, nextEnergyPurchaseRow } from '../../../../../packages/constants/src/derived-energies';
 
 @Component({
     selector: 'edit-dialog',
@@ -86,6 +87,16 @@ export class EditDialogComponent implements OnInit {
     })[skill.getSkillGroup().getAscensionPricingTableColumn()]
 
     return price
+  }
+
+  /** AP for the next bought LE/AE point: SKT row = new bought count (Basisregelwerk S. 198). */
+  public getCostOfEnergyPurchase(energy: EnergyKind): number | undefined {
+    if (!this.pricingTable) return undefined
+    const breakdown = energy === 'life' ? this._hero.lifeBreakdown : this._hero.magicEnergyBreakdown
+    const row = this.pricingTable.find(ascensionPricing => {
+      return ascensionPricing.levelFrom === nextEnergyPurchaseRow(breakdown.bought)
+    })
+    return row?.['price' + ENERGY_PURCHASE_COLUMN[energy]]
   }
 
   public getCostOfSpellAscension(spell: ActualSpell): number {

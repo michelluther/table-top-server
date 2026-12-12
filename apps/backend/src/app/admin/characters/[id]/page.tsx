@@ -8,6 +8,7 @@ import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { withEnergyTotals } from '@/lib/character-energies';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -42,7 +43,7 @@ export default async function CharacterDetailPage({
     notFound();
   }
 
-  const character = await prisma.dsa_starter_character.findUnique({
+  const characterRow = await prisma.dsa_starter_character.findUnique({
     where: {
       id: characterId,
     },
@@ -108,9 +109,10 @@ export default async function CharacterDetailPage({
     },
   });
 
-  if (!character) {
+  if (!characterRow) {
     notFound();
   }
+  const character = withEnergyTotals(characterRow);
 
   const currentLife = character.life - character.life_lost;
   const currentMagic = character.magic_energy - character.magic_energy_lost;

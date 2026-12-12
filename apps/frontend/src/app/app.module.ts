@@ -40,6 +40,7 @@ import { ConfirmationSheetComponent } from './confirmation-sheet/confirmation-sh
 import { DetailNavigationComponent } from './detail-navigation/detail-navigation.component';
 import { IsGoodFighter, MatchesCombatantSearchTerm } from './domain/fight';
 import { EditAttributeComponent } from './edit-attribute/edit-attribute.component';
+import { BuyEnergyComponent } from './buy-energy/buy-energy.component';
 import { EditDialogComponent } from './edit-dialog/edit-dialog.component';
 import { EditMoneyComponent } from './edit-money/edit-money.component';
 import { EditSpellComponent } from './edit-spell/edit-spell.component';
@@ -152,6 +153,7 @@ const routes: Routes = [
         InventoryDisplayComponent,
         EditDialogComponent,
         EditAttributeComponent,
+        BuyEnergyComponent,
         ExperienceDisplayComponent,
         SpellSearchComponent,
         EditTalentComponent,

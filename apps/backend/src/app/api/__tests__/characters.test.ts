@@ -10,6 +10,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { getTestPrisma, clearTestData, seedTestData } from '../../../../tests/helpers/testDb';
+import { characterLife, characterAstralEnergy } from '@/lib/character-energies';
 
 describe('Characters API', () => {
   let testData: Awaited<ReturnType<typeof seedTestData>>;
@@ -152,9 +153,9 @@ describe('Characters API', () => {
         where: { id: testData.testCharacter.id },
       });
 
-      expect(character?.life).toBe(30);
+      expect(characterLife(character!).max).toBe(30);
       expect(character?.life_lost).toBe(0);
-      expect(character?.magic_energy).toBe(0);
+      expect(characterAstralEnergy(character!, false).max).toBe(0);
       expect(character?.magic_energy_lost).toBe(0);
       expect(character?.experience).toBe(100);
     });
@@ -174,7 +175,7 @@ describe('Characters API', () => {
         where: { id: testData.testCharacter.id },
       });
 
-      const currentLife = character!.life - character!.life_lost;
+      const currentLife = characterLife(character!).max - character!.life_lost;
       expect(currentLife).toBe(20);
     });
 
@@ -190,9 +191,10 @@ describe('Characters API', () => {
           race_id: testData.elfRace.id,
           experience: 100,
           experience_used: 0,
-          life: 25,
+          life_modifier: 0,
           life_lost: 0,
-          magic_energy: 20,
+          // MU 11, IN 15, CH 12 -> AE basis 19; 19 + 1 = 20
+          magic_energy_modifier: 1,
           magic_energy_lost: 5,
           armor: 0,
           culture: 'Elf Culture',
@@ -218,7 +220,7 @@ describe('Characters API', () => {
         },
       });
 
-      const currentMagic = mage.magic_energy - mage.magic_energy_lost;
+      const currentMagic = characterAstralEnergy(mage, true).max - mage.magic_energy_lost;
       expect(currentMagic).toBe(15);
       expect(mage.type_id).toBe(testData.mageType.id);
     });
@@ -270,7 +272,7 @@ describe('Characters API', () => {
 
       expect(updated.life_lost).toBe(5);
       expect(updated.experience).toBe(150);
-      expect(updated.life).toBe(30); // Max life unchanged
+      expect(characterLife(updated).max).toBe(30); // Max life unchanged
     });
 
     it('should update character money', async () => {
@@ -338,7 +340,7 @@ describe('Characters API', () => {
 
       expect(updated.name).toBe('Partially Updated');
       expect(updated.MU).toBe(originalChar?.MU);
-      expect(updated.life).toBe(originalChar?.life);
+      expect(characterLife(updated)).toEqual(characterLife(originalChar!));
       expect(updated.experience).toBe(originalChar?.experience);
     });
   });
@@ -356,9 +358,9 @@ describe('Characters API', () => {
           race_id: testData.humanRace.id,
           experience: 50,
           experience_used: 0,
-          life: 25,
+          life_modifier: 0,
           life_lost: 0,
-          magic_energy: 0,
+          magic_energy_modifier: 0,
           magic_energy_lost: 0,
           armor: 2,
           culture: 'Test Culture',
@@ -421,9 +423,9 @@ describe('Characters API', () => {
           race_id: testData.humanRace.id,
           experience: 50,
           experience_used: 0,
-          life: 25,
+          life_modifier: 0,
           life_lost: 0,
-          magic_energy: 0,
+          magic_energy_modifier: 0,
           magic_energy_lost: 0,
           armor: 2,
           culture: 'Test Culture',

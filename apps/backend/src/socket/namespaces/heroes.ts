@@ -9,9 +9,10 @@
  */
 
 import { Namespace, Socket } from 'socket.io';
-import { CHARACTER_EVENTS, FIGHT_EVENTS, ADVENTURE_EVENTS } from '@dsa-monorepo/constants';
+import { CHARACTER_EVENTS, FIGHT_EVENTS, ADVENTURE_EVENTS, type EnergyKind } from '@dsa-monorepo/constants';
 import type { WebSocketMessage } from '@dsa-monorepo/shared-types';
 import { prisma } from '@/lib/prisma';
+import { buyEnergy } from '@/lib/buy-energy';
 
 /**
  * Setup the /heroes namespace with all event handlers
@@ -328,6 +329,21 @@ export function setupHeroesNamespace(namespace: Namespace): void {
       } catch (error) {
         console.error('[/heroes] Error updating attribute:', error);
         socket.emit('error', { message: 'Failed to update attribute', error });
+      }
+    });
+
+    // Buy one LE or AE point with AP (Zukauf). The server prices it from the SKT
+    // and enforces the cap and the remaining AP; clients get the new totals.
+    socket.on('buyEnergy', async (data: { heroId: number; energy: EnergyKind }) => {
+      try {
+        const result = await buyEnergy(prisma, data.heroId, data.energy);
+        namespace.to('heroes').emit('hero_update', { type: 'buyEnergy', ...result });
+        console.log(`[/heroes] ${data.energy} point bought for character ${data.heroId} (${result.price} AP)`);
+      } catch (error) {
+        console.error('[/heroes] Error buying energy:', error);
+        socket.emit('error', {
+          message: error instanceof Error ? error.message : 'Failed to buy energy',
+        });
       }
     });
 
