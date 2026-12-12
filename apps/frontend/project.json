@@ -73,8 +73,23 @@
       "executor": "nx:run-commands",
       "dependsOn": ["^typecheck"],
       "options": {
-        "command": "tsc -p tsconfig.app.json --noEmit",
+        "command": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
         "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "@angular-devkit/build-angular:karma",
+      "options": {
+        "polyfills": ["apps/frontend/src/polyfills.ts"],
+        "tsConfig": "apps/frontend/tsconfig.spec.json",
+        "karmaConfig": "apps/frontend/karma.conf.js",
+        "assets": [
+          "apps/frontend/src/assets",
+          "apps/frontend/src/favicon.ico",
+          "apps/frontend/src/manifest.json"
+        ],
+        "styles": ["apps/frontend/src/styles.css"],
+        "scripts": []
       }
     }
   },
