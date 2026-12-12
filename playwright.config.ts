@@ -53,7 +53,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'cd apps/frontend && npm start',
+      command: 'npx nx run frontend:serve',
       url: 'http://localhost:4200',
       timeout: 120 * 1000,
       reuseExistingServer: !process.env.CI,
