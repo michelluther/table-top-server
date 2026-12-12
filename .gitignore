@@ -74,3 +74,5 @@ apps/frontend/hero-app/
 
 # Rules index built from the rules reference (contains rule text, rebuildable)
 rules-index.sqlite3*
+
+.nx/self-healing
