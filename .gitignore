@@ -71,3 +71,6 @@ apps/frontend/hero-app/
 
 # DSA rules skill: summary of copyrighted rulebook, keep out of the public repo
 .claude/skills/dsa-regelfragen/
+
+# Rules index built from the rules reference (contains rule text, rebuildable)
+rules-index.sqlite3*

@@ -444,4 +444,18 @@ export type AddInventoryItemInput = z.infer<typeof addInventoryItemSchema>;
 export type DiceRollInput = z.infer<typeof diceRollSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;
 
+// ==========================================
+// Rules Questions
+// ==========================================
+
+/**
+ * Rules question payload for POST /api/rules/ask
+ */
+export const rulesQuestionSchema = z.object({
+  question: z.string().trim().min(1).max(500),
+  heroId: z.number().int().positive().optional(),
+});
+
+export type RulesQuestionInput = z.infer<typeof rulesQuestionSchema>;
+
 export {};

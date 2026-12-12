@@ -1,0 +1,46 @@
+/**
+ * Configuration of the rules assistant, from environment variables.
+ *
+ * - RULES_REFERENCE_PATH: rules reference (Markdown). Default: the local,
+ *   gitignored dsa-regelfragen skill in the repository's .claude folder.
+ * - RULES_INDEX_PATH: SQLite file of the rules index (gitignored, rebuildable).
+ *   Default: rules-index.sqlite3 at the repository root.
+ * - OLLAMA_BASE_URL: default http://127.0.0.1:11434
+ * - RULES_MODEL: default qwen3.6:35b-a3b
+ * - RULES_TOP_K: number of retrieved sections, default 6
+ */
+
+import fs from 'fs';
+import path from 'path';
+
+/** The Nx workspace root: the nearest directory upwards that contains nx.json. */
+function findRepoRoot(start: string): string {
+  let dir = start;
+  while (!fs.existsSync(path.join(dir, 'nx.json'))) {
+    const parent = path.dirname(dir);
+    if (parent === dir) return start;
+    dir = parent;
+  }
+  return dir;
+}
+
+export interface RulesConfig {
+  referencePath: string;
+  indexPath: string;
+  ollamaBaseUrl: string;
+  model: string;
+  topK: number;
+}
+
+export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfig {
+  const root = findRepoRoot(process.cwd());
+  return {
+    referencePath:
+      env.RULES_REFERENCE_PATH ??
+      path.join(root, '.claude/skills/dsa-regelfragen/references/regelreferenz.md'),
+    indexPath: env.RULES_INDEX_PATH ?? path.join(root, 'rules-index.sqlite3'),
+    ollamaBaseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+    model: env.RULES_MODEL ?? 'qwen3.6:35b-a3b',
+    topK: Number(env.RULES_TOP_K ?? 6),
+  };
+}

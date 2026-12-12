@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "user:list": "tsx scripts/manage-user.ts list",
     "user:create": "tsx scripts/manage-user.ts create",
-    "user:reset": "tsx scripts/manage-user.ts reset"
+    "user:reset": "tsx scripts/manage-user.ts reset",
+    "rules:index": "tsx scripts/build-rules-index.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
