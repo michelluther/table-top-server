@@ -60,6 +60,36 @@ describe('POST /api/rules/ask', () => {
     expect(prompt).not.toContain('Luftschiff');
   });
 
+  it('always hands the conventions and the cheat sheet to the model, whatever the question', async () => {
+    const llm = createFakeLlm(['Zehn Schritt.']);
+    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });
+
+    await readEvents(await handler(ask({ question: 'Was bewirkt ein Sandsack Ballast?' })));
+
+    const prompt = llm.calls[0].map((m) => m.content).join('\n');
+    expect(prompt).toContain('Ein Sandsack Ballast hebt das Luftschiff um zehn Schritt.');
+    expect(prompt).toContain('| SW | Segelwert des Schiffs |');
+    expect(prompt).toContain('Erst laden, dann zielen.');
+  });
+
+  it('hands only the table row a question names to the model, labelled with its table', async () => {
+    const llm = createFakeLlm(['3W6+2.']);
+    const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });
+
+    const events = await readEvents(
+      await handler(ask({ question: 'Wie viel Schaden macht die Kristallkanone?' }))
+    );
+
+    const prompt = llm.calls[0].map((m) => m.content).join('\n');
+    expect(prompt).toContain('Bordwaffen');
+    expect(prompt).toContain('Waffe: Kristallkanone · Schaden: 3W6+2 · Reichweite: 80 Schritt');
+    expect(prompt).not.toContain('Harpunenschleuder');
+    expect(events[0]).toEqual({
+      type: 'sources',
+      sources: [{ section: '2.4', heading: 'Luftwaffen', page: 'S. 46' }],
+    });
+  });
+
   it('streams the sources first, then the answer as tokens, then done', async () => {
     const llm = createFakeLlm(['Drei ', 'Kupferwürfel.']);
     const handler = createRulesAskHandler({ openIndex: () => openRulesIndex(dbPath), llm, topK: 1 });

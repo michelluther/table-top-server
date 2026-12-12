@@ -60,6 +60,71 @@ describe('Rules index', () => {
     expect(best).toMatchObject({ section, heading, parentHeading, page });
   });
 
+  it('finds a single table row by name, with its table title and column names', () => {
+    buildRulesIndex(fixture, dbPath);
+    const index = openRulesIndex(dbPath);
+
+    const [best] = index.search('Kristallkanone', 3);
+    index.close();
+
+    expect(best).toMatchObject({
+      section: '2.4',
+      heading: 'Luftwaffen',
+      parentHeading: 'Luftschiffe',
+      page: 'S. 46',
+      table: 'Bordwaffen',
+    });
+    expect(best.body).toBe('Waffe: Kristallkanone · Schaden: 3W6+2 · Reichweite: 80 Schritt');
+  });
+
+  it('finds the row a question names even when another table is named like the question', () => {
+    buildRulesIndex(fixture, dbPath);
+    const index = openRulesIndex(dbPath);
+
+    const hits = index.search('Was kostet eine Kristallkanone?', 3);
+    index.close();
+
+    expect(hits.map((s) => s.body)).toContain(
+      'Waffe: Kristallkanone · Schaden: 3W6+2 · Reichweite: 80 Schritt'
+    );
+  });
+
+  it('names a table without its own bold title after its section', () => {
+    buildRulesIndex(fixture, dbPath);
+    const index = openRulesIndex(dbPath);
+
+    const [best] = index.search('Blendlaterne', 3);
+    index.close();
+
+    expect(best).toMatchObject({ section: '1.2', table: 'Laternenkunde' });
+    expect(best.body).toBe('Laterne: Blendlaterne · Leuchtweite: 15 Schritt');
+  });
+
+  it('flags the conventions and the cheat sheet as always included, whole and with their tables', () => {
+    buildRulesIndex(fixture, dbPath);
+    const index = openRulesIndex(dbPath);
+
+    const always = index.alwaysIncluded();
+    index.close();
+
+    expect(always.map((s) => [s.section, s.heading])).toEqual([
+      ['0', 'Konventionen'],
+      ['12', 'Kurz-Spickzettel'],
+    ]);
+    expect(always[0].body).toContain('| HW | Höhenwert in Schritt über Grund |');
+    expect(always[1].body).toBe('- **Merksatz:** Erst laden, dann zielen.');
+  });
+
+  it('reports the number of sections and the sections without a page reference', () => {
+    const report = buildRulesIndex(fixture, dbPath);
+
+    expect(report.sectionCount).toBe(11);
+    expect(report.sectionsWithoutPage).toEqual([
+      { section: '1.2', heading: 'Laternenkunde' },
+      { section: '12', heading: 'Kurz-Spickzettel' },
+    ]);
+  });
+
   it('rebuilding replaces the previous index', () => {
     buildRulesIndex(fixture, dbPath);
     buildRulesIndex('## 9. Neuregel (S. 99)\n\nNur die Neuregel gilt.\n', dbPath);

@@ -23,7 +23,8 @@ Wenn die Abschnitte die Frage nicht beantworten, sag das klar und erfinde keine 
 
 function formatSection(s: RulesSection): string {
   const source = s.page ? `${s.section} ${s.heading} (${s.page})` : `${s.section} ${s.heading}`;
-  return `### Abschnitt ${source}\n${s.body}`;
+  const table = s.table ? `, Tabelle „${s.table}“` : '';
+  return `### Abschnitt ${source}${table}\n${s.body}`;
 }
 
 export function buildRulesPrompt(question: string, sections: RulesSection[]): ChatMessage[] {

@@ -18,8 +18,13 @@ if (!fs.existsSync(config.referencePath)) {
 }
 
 const markdown = fs.readFileSync(config.referencePath, 'utf8');
-const { sectionCount } = buildRulesIndex(markdown, config.indexPath);
+const { sectionCount, sectionsWithoutPage } = buildRulesIndex(markdown, config.indexPath);
 
 console.log(`Rules index built: ${sectionCount} sections`);
 console.log(`  from ${config.referencePath}`);
 console.log(`  into ${config.indexPath}`);
+
+if (sectionsWithoutPage.length > 0) {
+  console.log(`\n${sectionsWithoutPage.length} sections without a page reference:`);
+  for (const { section, heading } of sectionsWithoutPage) console.log(`  ${section} ${heading}`);
+}
