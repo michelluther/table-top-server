@@ -64,6 +64,7 @@ import { Menu } from './menu/menu.component';
 import { PlayerComponent } from './player/player.component';
 import { RemoteControlReceiverComponent } from './remote-control-receiver/remote-control-receiver.component';
 import { RemoteControlComponent } from './remote-control/remote-control.component';
+import { RulesPanelComponent } from './rules/rules-panel.component';
 import { ScrollSpyDirective } from './scroll-spy.directive';
 import { SpellCard } from './spell-card/spell-card.component';
 import { SpellSearchComponent } from './spell-search/spell-search.component';
@@ -196,6 +197,7 @@ const routes: Routes = [
         MatListModule,
         MatSidenavModule,
         MatIconModule,
+        RulesPanelComponent,
         ServiceWorkerModule.register('ngsw-worker.js', { enabled: environment.production })], providers: [{
             provide: MatDialogRef,
             useValue: {}
