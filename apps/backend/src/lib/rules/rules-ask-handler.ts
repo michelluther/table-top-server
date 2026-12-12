@@ -37,13 +37,15 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
 
     const index = deps.openIndex();
     let sections;
+    let alwaysIncluded;
     try {
+      alwaysIncluded = index.alwaysIncluded();
       sections = index.search(question, deps.topK);
     } finally {
       index.close();
     }
 
-    const messages = buildRulesPrompt(question, sections);
+    const messages = buildRulesPrompt(question, [...alwaysIncluded, ...sections]);
 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
