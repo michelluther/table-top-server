@@ -17,7 +17,7 @@ export class EditTalentComponent implements OnInit {
   costOfAscension: number
   @Input()
   hero:Hero
-  private _state:String
+  private _state:string
   private _service: HeroLifeService;
   
 
@@ -56,7 +56,7 @@ export class EditTalentComponent implements OnInit {
     this._state = ''
   }
 
-  get state(): String {
+  get state(): string {
     return this._state
   }
 

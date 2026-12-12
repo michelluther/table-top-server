@@ -39,4 +39,11 @@ export default [
     // Override or add rules here
     rules: {},
   },
+  {
+    // Angular CLI scaffolding leaves empty lifecycle hooks / constructors
+    files: ['apps/frontend/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-empty-function': 'off',
+    },
+  },
 ];

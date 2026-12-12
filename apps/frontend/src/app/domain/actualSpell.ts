@@ -9,7 +9,7 @@ export class ActualSpell {
   hero: Hero;
   isAssignedToHero: boolean;
 
-  constructor(actualSpell: Object, hero: Hero, private spell: Spell, private spellGroup: SpellGroup) {
+  constructor(actualSpell: object, hero: Hero, private spell: Spell, private spellGroup: SpellGroup) {
     this.assignmentId = actualSpell ? actualSpell['assignmentId'] : null;
     this.value = actualSpell ? actualSpell['value'] : -7;
     this.isAssignedToHero = actualSpell ? true : false;

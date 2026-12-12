@@ -5,11 +5,11 @@ import { ChangeDetectorRef } from '@angular/core';
 export class SpellGroup {
 
   id: number;
-  name: String;
+  name: string;
   spells: Spell[];
-  spellType: String;
+  spellType: string;
 
-  constructor(dataObject: Object, private chRef: ChangeDetectorRef) {
+  constructor(dataObject: object, private chRef: ChangeDetectorRef) {
     this.name = dataObject['name'];
     this.id = dataObject['id'];
   }
@@ -26,7 +26,7 @@ export class SpellGroup {
     return `price${this.spellType}`
   }
 
-  getSpellsPromise(): Promise<Object[]> {
+  getSpellsPromise(): Promise<object[]> {
     return new Promise((resolve, reject) => {
       setTimeout(() => resolve([{ value: 1 }, { value: 2 }]), 1000)
     });;

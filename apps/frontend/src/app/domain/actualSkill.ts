@@ -9,7 +9,7 @@ export class ActualSkill {
   hero: Hero;
   isAssignedToHero: boolean;
 
-  constructor(actualSkill: Object, hero: Hero, private skill: Skill, private skillGroup: SkillGroup) {
+  constructor(actualSkill: object, hero: Hero, private skill: Skill, private skillGroup: SkillGroup) {
     this.assignmentId = actualSkill ? actualSkill['assignmentId'] : null;
     this.value = actualSkill ? actualSkill['value'] : 0;
     this.isAssignedToHero = actualSkill ? true : false;

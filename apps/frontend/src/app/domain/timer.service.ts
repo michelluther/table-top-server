@@ -20,7 +20,7 @@ export class TimerService {
         this.timeRemaining  = new TimeRemaining(0,0,0)
     }
 
-    public startTimer(isLocal: boolean = false): void {
+    public startTimer(isLocal = false): void {
         this.timer.isLocal = isLocal
         const timerPeriod:number = this.timer.getTimerMilliseconds()
         this.timer.timerId = window.setTimeout(this.stopTimer.bind(this), timerPeriod)
@@ -36,7 +36,7 @@ export class TimerService {
       }
     
 
-    public stopTimer(letOthersKnow: boolean = true): void {
+    public stopTimer(letOthersKnow = true): void {
         window.clearTimeout(this.timer.timerId)
         window.clearInterval(this.timeRemaining.intervalId)
         this.timer.running = false
@@ -73,7 +73,7 @@ export class Timer {
     public minutes: number
     public seconds: number
     public running: boolean
-    public isLocal: boolean = false
+    public isLocal = false
 
     constructor() {}
 
@@ -96,21 +96,21 @@ export class TimeRemaining {
     public get intervalId(): number {
       return this._intervalId
     }
+    public set intervalId(intervalId:number) {
+      this._intervalId = intervalId
+    }
   
     public get minutes(): number {
       return this._minutes
     }
-    public get seconds(): number {
-      return this._seconds
-    }
     public set minutes(minutes:number) {
      this._minutes = minutes
     }
+    public get seconds(): number {
+      return this._seconds
+    }
     public set seconds(seconds:number) {
       this._seconds = seconds
-    }
-    public set intervalId(intervalId:number) {
-      this._intervalId = intervalId
     }
   
   }

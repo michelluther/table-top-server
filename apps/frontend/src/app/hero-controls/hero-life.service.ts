@@ -22,9 +22,9 @@ export class HeroLifeService {
     public heroSubject: Subject<any>;
     private heroService: HeroService;
     private connectionInterval: number;
-    private hasBeenDisconnected: boolean = false;
+    private hasBeenDisconnected = false;
 
-    private currentlyConnected: boolean = false;
+    private currentlyConnected = false;
 
     constructor(private http: HttpClient, heroService: HeroService, private toastr: ToastrService, private skillService: SkillService) {
         this.heroService = heroService;
@@ -185,11 +185,12 @@ export class HeroLifeService {
                     hero.addInventoryItem(new InventoryItem(messageData['inventoryId'], messageData['name'], messageData['amount'], messageData['weight'], messageData['isCarried'] ?? true))
                     this.toastr.success(`${hero.name} hat was neues: ${messageData['name']}!`, 'Zack!')
                     break;
-                case 'deleteInventoryItem':
+                case 'deleteInventoryItem': {
                     const itemName = hero.getInventoryItemById(messageData['inventoryItemId']).name;
                     hero.deleteInventoryItemById(messageData['inventoryItemId']);
                     this.toastr.success(`${hero.name} hat etwas abgegeben: ${itemName}!`, 'Zack!')
                     break;
+                }
                 case 'updateInventoryItem':
                     if (messageData['amount'] !== undefined) {
                         hero.updateInventoryItemAmount(messageData['inventoryItemId'], messageData['amount']);
@@ -201,8 +202,10 @@ export class HeroLifeService {
                 case 'addExperiencePoints':
                     hero.experience = hero.experience + messageData['additionalPoints'];
                     this.toastr.success(`${hero.name} hat ${messageData['additionalPoints']} neue Abenteuerpunkte!`, 'Hurrrraaaah!')
+                    break;
                 case 'updateAccountEntry':
                     hero.money[messageData['unit']] = messageData['amount'];
+                    break;
                 default:
                     break;
             }

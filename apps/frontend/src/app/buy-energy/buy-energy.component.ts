@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { Hero } from 'app/domain/hero';
 import { HeroLifeService } from 'app/hero-controls/hero-life.service';
-import { EnergyBreakdown, EnergyKind } from '../../../../../packages/constants/src/derived-energies';
+import { EnergyBreakdown, EnergyKind } from '@dsa-monorepo/constants';
 
 /**
  * Buys one LE or AE point with AP (Zukauf). The server prices the point and

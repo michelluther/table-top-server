@@ -59,7 +59,7 @@ export class SkillService {
   }
 
   extractSkills(body: any[]): Skill[] {
-    let skills = [];
+    const skills = [];
     body.forEach(skill => {
       skills.push(new Skill(skill, this.attributeService));
     });
@@ -67,7 +67,7 @@ export class SkillService {
   }
 
   extractSkillTypes(body: any[]): SkillGroup[] {
-    let skillTypes = [];
+    const skillTypes = [];
     body.forEach(skillType => {
       skillTypes.push(new SkillGroup(skillType, this.chRef));
     });

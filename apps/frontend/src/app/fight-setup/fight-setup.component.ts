@@ -20,14 +20,14 @@ export class FightSetupComponent implements OnInit {
   allSet: boolean
   heroes: Combatant[]
   npcs: Combatant[]
-  createNPCNow: boolean = false
+  createNPCNow = false
   existingFights: Fight[]
 
-  public fightName: string = 'Rumble in the djungle'
+  public fightName = 'Rumble in the djungle'
 
   combatants: Combatant[]
 
-  combatantSearchTerm: string = ''
+  combatantSearchTerm = ''
 
   constructor(private remoteControlService:RemoteControlService, private adventureService:AdventureService, private heroService:HeroService) {
     this.state = 'initial'

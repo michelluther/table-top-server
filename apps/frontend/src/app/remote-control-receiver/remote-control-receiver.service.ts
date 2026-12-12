@@ -18,7 +18,7 @@ import { ImagePopupComponent } from './../image-popup/image-popup.component';
 @Injectable()
 export class RemoteControlReceiverService {
 
-  private operationsMap: Map<string, Function> = new Map()
+  private operationsMap: Map<string, (operation: RemoteControlOperation) => void> = new Map()
 
 
   private serverUrl = UrlService.getSocketIOUrl();
@@ -28,7 +28,7 @@ export class RemoteControlReceiverService {
   private remoteControlReceiverSubscription: Subscription;
   private connectionInterval: number;
 
-  private currentlyConnected: boolean = false;
+  private currentlyConnected = false;
   private timerDialogRef: MatDialogRef<TimerDialogComponent>
   private openImageDialogRef: MatDialogRef<ImagePopupComponent>
   private timerToaster: ActiveToast<Toast>;

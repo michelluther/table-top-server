@@ -30,7 +30,7 @@ describe('Character Avatar Upload API', () => {
     for (const file of uploadedFiles) {
       const filePath = join(process.cwd(), 'public', file);
       if (existsSync(filePath)) {
-        await unlink(filePath).catch(() => {});
+        await unlink(filePath).catch(() => { /* ignore: file may already be gone */ });
       }
     }
     uploadedFiles.length = 0;

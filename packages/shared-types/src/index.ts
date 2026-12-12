@@ -68,34 +68,6 @@ export type {
 // (to be removed after frontend migration)
 // ==========================================
 
-// Re-export Prisma types from the backend
-// Note: These are snake_case types from the database
-// New code should use the DTOs above instead
-export type {
-  dsa_starter_character as PrismaCharacter,
-  dsa_starter_herotype as PrismaHeroType,
-  dsa_starter_race as PrismaRace,
-  dsa_starter_skill as PrismaSkill,
-  dsa_starter_actualskill as PrismaActualSkill,
-  dsa_starter_spell as PrismaSpell,
-  dsa_starter_actualspellskill as PrismaActualSpellSkill,
-  dsa_starter_adventure as PrismaAdventure,
-  dsa_starter_adventurecharacter as PrismaAdventureCharacter,
-  dsa_starter_adventureimage as PrismaAdventureImage,
-  dsa_starter_adventurelocation as PrismaAdventureLocation,
-  dsa_starter_fight as PrismaFight,
-  dsa_starter_fightparticipation as PrismaFightParticipation,
-  dsa_starter_nonplayercharacter as PrismaNonPlayerCharacter,
-  dsa_starter_species as PrismaSpecies,
-  dsa_starter_weapon as PrismaWeapon,
-  dsa_starter_armor as PrismaArmor,
-  dsa_starter_inventoryitem as PrismaInventoryItem,
-  dsa_starter_weaponskilldistribution as PrismaWeaponSkillDistribution,
-  dsa_starter_skillgroup as PrismaSkillGroup,
-  dsa_starter_skilltype as PrismaSkillType,
-  dsa_starter_spelltype as PrismaSpellType,
-} from '../../../apps/backend/src/generated/prisma';
-
 // Legacy domain types (manually created, camelCase)
 // These are kept for backward compatibility during migration
 // New code should use DTOs instead

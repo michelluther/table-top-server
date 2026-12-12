@@ -63,7 +63,7 @@ export class LifeDisplayComponent implements OnInit {
   }
 
   // Test stuff
-  public rippleText(text: String): void {
+  public rippleText(text: string): void {
   };
 
 }

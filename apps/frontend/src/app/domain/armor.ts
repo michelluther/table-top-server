@@ -1,6 +1,6 @@
 export class Armor {
 
-    constructor(public id: string, public name: string, public rs: number, public behinderung: number, public isEquipped: boolean = false, public weight: number = 0, public isCarried: boolean = true) {
+    constructor(public id: string, public name: string, public rs: number, public behinderung: number, public isEquipped = false, public weight = 0, public isCarried = true) {
 
     }
 

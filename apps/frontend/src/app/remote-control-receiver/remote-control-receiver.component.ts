@@ -18,7 +18,7 @@ export class RemoteControlReceiverComponent implements OnInit {
   private wsUrl = `${UrlService.getBaseURLWS()}/remoteControl`;
   public remoteControlSubject: Subject<MessageEvent>;
   private connectionInterval: number;
-  private currentlyConnected: boolean = false;
+  private currentlyConnected = false;
 
   constructor(private websocketService: RemoteControlReceiverService, private toastr: ToastrService) {}
   ngOnInit(): void {
@@ -26,7 +26,7 @@ export class RemoteControlReceiverComponent implements OnInit {
   }
 
   public handleIncommingMessage(message): void {
-    let messageData = JSON.parse(message.data);
+    const messageData = JSON.parse(message.data);
   }
 
 }

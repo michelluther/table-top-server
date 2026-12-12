@@ -112,7 +112,7 @@ export const DELETE = withAuth(
       if (existing.image) {
         const filePath = join(IMAGE_DIR, existing.image);
         if (existsSync(filePath)) {
-          await unlink(filePath).catch(() => {});
+          await unlink(filePath).catch(() => { /* ignore: file may already be gone */ });
         }
       }
 

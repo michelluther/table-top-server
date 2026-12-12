@@ -62,7 +62,7 @@ export class MagicDisplayComponent implements OnInit {
 
 
   // Test stuff
-  public rippleText(text: String): void {
+  public rippleText(text: string): void {
   };
 
 }

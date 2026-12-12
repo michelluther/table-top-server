@@ -18,7 +18,7 @@ export class EditAttributeComponent implements OnInit {
   private _costOfAscension:number
   private _attribute: ActualAttribute
   private _hero:Hero
-  private _state:String
+  private _state:string
   private _service: HeroLifeService;
   
 
@@ -83,7 +83,7 @@ export class EditAttributeComponent implements OnInit {
     return this._attribute.value + 1
   }
 
-  get state(): String {
+  get state(): string {
     return this._state
   }
 

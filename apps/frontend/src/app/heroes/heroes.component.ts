@@ -29,8 +29,8 @@ export class HeroesComponent implements OnInit {
 	selectedHero: Hero;
 
 	
-	currentlyLoading: boolean = false;
-	_activeMainNavEntry: string = 'heroes';
+	currentlyLoading = false;
+	_activeMainNavEntry = 'heroes';
 
 	constructor(
 		private heroService: HeroService,

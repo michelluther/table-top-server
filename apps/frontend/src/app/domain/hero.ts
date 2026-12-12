@@ -15,8 +15,8 @@ import { SkillService } from "./skills.service";
 import { SpellService } from "./spells.service";
 import { Weapon } from './weapon';
 import { WeaponSkillDistribution } from "./weaponSkillDistribution";
-import { CharacterDetailDto } from '../../../../../packages/shared-types/src/dtos/character.dto';
-import { lifeEnergy, astralEnergy, EnergyBreakdown } from '../../../../../packages/constants/src/derived-energies';
+import { CharacterDetailDto } from '@dsa-monorepo/shared-types';
+import { lifeEnergy, astralEnergy, EnergyBreakdown } from '@dsa-monorepo/constants';
 
 export class Hero implements Combatant {
 
@@ -25,7 +25,7 @@ export class Hero implements Combatant {
   selectedForFight: boolean;
 
   name: string;
-  race: Object;
+  race: object;
   size: number;
   gender: string;
 
@@ -102,7 +102,7 @@ export class Hero implements Combatant {
     this.skillService = skillService;
     this.weapons = []
   }
-  isHero: boolean = true;
+  isHero = true;
   nextUp: boolean;
   get damage(): string {
     throw new Error('Method not implemented.');
@@ -213,20 +213,20 @@ export class Hero implements Combatant {
       });
   }
 
-  structureSkills(actualSkillsOfHero: Array<Object>, weaponSkillDistributions: Array<Object>, weapons: Array<Object>, armor: Array<Object>): Promise<void> {
+  structureSkills(actualSkillsOfHero: Array<object>, weaponSkillDistributions: Array<object>, weapons: Array<object>, armor: Array<object>): Promise<void> {
 
     return Promise.all([
       this.skillService.getSkillGroups(),
       this.skillService.getSkills()
     ]).then(skillGroupsAndSkills => {
       this.skillGroups = new Array<ActualSkillGroup>();
-      let skillGroups = skillGroupsAndSkills[0];
-      let allSkills = skillGroupsAndSkills[1];
+      const skillGroups = skillGroupsAndSkills[0];
+      const allSkills = skillGroupsAndSkills[1];
       this.skills = [];
 
       allSkills.forEach(skill => {
-        let actualSkill = find(actualSkillsOfHero, actualSkillData => { return skill.id === actualSkillData['id'] }) // can be undefined, the hero does not have the skill
-        let skillSkillGroup = find(skillGroups, skillGroup => { return skill.skillGroupId == skillGroup.id });
+        const actualSkill = find(actualSkillsOfHero, actualSkillData => { return skill.id === actualSkillData['id'] }) // can be undefined, the hero does not have the skill
+        const skillSkillGroup = find(skillGroups, skillGroup => { return skill.skillGroupId == skillGroup.id });
         this.skills.push(new ActualSkill(actualSkill, this, skill, skillSkillGroup));
       })
 
@@ -237,7 +237,7 @@ export class Hero implements Combatant {
       })
 
       skillGroups.forEach(skillGroup => {
-        let skills = filter(this.skills, actualSkill => {
+        const skills = filter(this.skills, actualSkill => {
           return actualSkill.getSkill().skillGroupId == skillGroup.id
         });
         this.skillGroups.push(new ActualSkillGroup(skillGroup, skills));
@@ -426,7 +426,7 @@ export class Hero implements Combatant {
     this.getInventoryItemById(inventoryItemId).isCarried = isCarried
   }
 
-  structureSpells(actualSpellsOfHero: Array<Object>): void {
+  structureSpells(actualSpellsOfHero: Array<object>): void {
     const spellsPromise = Promise.all([
       this.spellService.getSpells(),
       this.spellService.getSpellGroups()
@@ -451,13 +451,13 @@ export class Hero implements Combatant {
       })
 
       allSpells.forEach(spell => {
-        let actualSpellDataObject = actualSpellsOfHero.find(actualSpellData => {
+        const actualSpellDataObject = actualSpellsOfHero.find(actualSpellData => {
           return spell.id === actualSpellData['id']
         })
-        let spellGroupOfSpell = this.spellGroups.find(spellGroup => {
+        const spellGroupOfSpell = this.spellGroups.find(spellGroup => {
           return spellGroup.getSpellGroup().id === spell.spellGroupId
         })
-        let actualSpell = new ActualSpell(actualSpellDataObject, this, spell, spellGroupOfSpell.getSpellGroup())
+        const actualSpell = new ActualSpell(actualSpellDataObject, this, spell, spellGroupOfSpell.getSpellGroup())
         this.spells.push(actualSpell)
         spellGroupOfSpell.getSpells().push(actualSpell)
       });
@@ -473,8 +473,12 @@ export class Hero implements Combatant {
     })
   }
 
-  getAttribute(id: String) {
+  getAttribute(id: string) {
     return this.attributes.find(attribute => attribute.attribute.id === id)
+  }
+
+  get currentWeapon() {
+    return this._currentWeapon
   }
 
   set currentWeapon(weapon: Weapon | null) {
@@ -511,10 +515,6 @@ export class Hero implements Combatant {
 
   get parade(): number {
     return this.currentParade
-  }
-
-  get currentWeapon() {
-    return this._currentWeapon
   }
 
   currentWeaponSkillIsMelee(): boolean {

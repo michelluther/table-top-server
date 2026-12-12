@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 
 let testPrisma: PrismaClient | null = null;
-let testDb: Database.Database | null = null;
+const testDb: Database.Database | null = null;
 
 /**
  * Get the test Prisma client

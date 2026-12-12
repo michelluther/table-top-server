@@ -14,7 +14,7 @@ const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 const schema = fs.readFileSync(schemaPath, 'utf-8');
 
 // Replace Unsupported types with proper Prisma types
-let fixedSchema = schema
+const fixedSchema = schema
   .replace(/Unsupported\("bool"\)/g, 'Boolean')
   .replace(/Unsupported\("smallint unsigned"\)/g, 'Int')
   .replace(/Unsupported\("smallint"\)/g, 'Int');
