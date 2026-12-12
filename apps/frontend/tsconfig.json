@@ -12,15 +12,12 @@
     "emitDecoratorMetadata": false,
     "experimentalDecorators": true,
     "target": "ES2022",
-    "typeRoots": [
-      "../../node_modules/@types"
-    ],
-    "lib": [
-      "ES2017",
-      "dom"
-    ],
+    "lib": ["es2022", "dom"],
+    "typeRoots": ["../../node_modules/@types"],
     "paths": {
-      "@dsa-monorepo/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@dsa-monorepo/shared-types": [
+        "../../packages/shared-types/src/index.ts"
+      ],
       "@dsa-monorepo/validation": ["../../packages/validation/src/index.ts"],
       "@dsa-monorepo/constants": ["../../packages/constants/src/index.ts"]
     },
