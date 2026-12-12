@@ -7,25 +7,27 @@
     />
   </div>
   <div class="talente padded">
-    <div
-      class="flex-col center skillGroup"
-      *ngFor="
-        let skillGroup of hero.skillGroups
-          | MatchesTalentSearchTermChildren: talentSearchTerm
-      "
-    >
-      <div class="skillGroupTitle border">{{ skillGroup.skillGroup.name }}</div>
-      <div class="skillGroupEntries">
-        <div
-          class="skillEntry"
-          *ngFor="
-            let skill of skillGroup.skills
-              | MatchesTalentSearchTerm: talentSearchTerm
-          "
-        >
-          <talent-card [skill]="skill"></talent-card>
+    @for (
+      skillGroup of hero.skillGroups
+        | MatchesTalentSearchTermChildren: talentSearchTerm;
+      track skillGroup
+    ) {
+      <div class="flex-col center skillGroup">
+        <div class="skillGroupTitle border">
+          {{ skillGroup.skillGroup.name }}
+        </div>
+        <div class="skillGroupEntries">
+          @for (
+            skill of skillGroup.skills
+              | MatchesTalentSearchTerm: talentSearchTerm;
+            track skill
+          ) {
+            <div class="skillEntry">
+              <talent-card [skill]="skill"></talent-card>
+            </div>
+          }
         </div>
       </div>
-    </div>
+    }
   </div>
 </div>

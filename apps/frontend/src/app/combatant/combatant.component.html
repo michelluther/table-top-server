@@ -5,44 +5,34 @@
   [class.evil]="combatant.isGood === false"
 >
   <div class="header">
-    <div class="isNextIndicator" *ngIf="combatant.nextUp === true"></div>
+    @if (combatant.nextUp === true) {
+      <div class="isNextIndicator"></div>
+    }
     <div>{{ combatant.name }}</div>
     <div>LE: {{ combatant.currentLife }}</div>
   </div>
   <div class="content">
     <div class="fightValues">
-      <div *ngFor="let fightString of combatant.fightTexts">
-        {{ fightString }}
-      </div>
+      @for (fightString of combatant.fightTexts; track fightString) {
+        <div>
+          {{ fightString }}
+        </div>
+      }
     </div>
     <div>IN: {{ combatant.currentInitiative }}</div>
   </div>
   <div class="actions">
-    <button
-      (click)="addToFight()"
-      *ngIf="isActive === false && combatant.selectedForFight !== true"
-    >
-      +
-    </button>
-    <button
-      (click)="removeFromFight()"
-      *ngIf="isActive === false && combatant.selectedForFight !== false"
-    >
-      -
-    </button>
-    <button
-      class="gotHitButton"
-      (click)="gotHit(1)"
-      *ngIf="isActive === true && combatant.isHero === false"
-    >
-      -1
-    </button>
-    <button
-      class="gotHitButton"
-      (click)="gotHit(5)"
-      *ngIf="isActive === true && combatant.isHero === false"
-    >
-      -5
-    </button>
+    @if (isActive === false && combatant.selectedForFight !== true) {
+      <button (click)="addToFight()">+</button>
+    }
+    @if (isActive === false && combatant.selectedForFight !== false) {
+      <button (click)="removeFromFight()">-</button>
+    }
+    @if (isActive === true && combatant.isHero === false) {
+      <button class="gotHitButton" (click)="gotHit(1)">-1</button>
+    }
+    @if (isActive === true && combatant.isHero === false) {
+      <button class="gotHitButton" (click)="gotHit(5)">-5</button>
+    }
   </div>
 </div>

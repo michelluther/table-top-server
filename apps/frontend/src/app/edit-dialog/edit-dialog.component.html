@@ -1,162 +1,172 @@
 <div class="page flex-col center">
   <div class="pageContent">
-    <div class="sheet flex-col center" *ngIf="hero">
-      <h2>Punkte einsetzen</h2>
-      <div>{{ hero.availablePoints }}</div>
-      <button
-        class="navigationButton"
-        *ngIf="state !== 'initial'"
-        (click)="setState('initial')"
-      >
-        <i class="fa fa-arrow-left"></i> Zurück
-      </button>
-      <div id="firstStep" *ngIf="state === 'initial'" class="flex-col center">
-        <h3>Was möchtest Du mit {{ hero.name }} tun?</h3>
-        <div class="flex-col">
-          <button class="navigationButton" (click)="setState('raiseAttribute')">
-            Eigenschaft steigern
+    @if (hero) {
+      <div class="sheet flex-col center">
+        <h2>Punkte einsetzen</h2>
+        <div>{{ hero.availablePoints }}</div>
+        @if (state !== 'initial') {
+          <button class="navigationButton" (click)="setState('initial')">
+            <i class="fa fa-arrow-left"></i> Zurück
           </button>
-          <button class="navigationButton" (click)="setState('raiseTalent')">
-            Talent steigern
-          </button>
-          <button
-            class="navigationButton"
-            (click)="setState('raiseMagicTalent')"
-            *ngIf="hero.knowsMagic === true"
-          >
-            Zauberfertigkeit steigern
-          </button>
-          <button class="navigationButton" (click)="setState('buyEnergy')">
-            {{ hero.knowsMagic === true ? 'LE / AE zukaufen' : 'Lebensenergie zukaufen' }}
-          </button>
-        </div>
-      </div>
-      <div
-        id="buyEnergy"
-        *ngIf="state === 'buyEnergy'"
-        class="flex-col center"
-      >
-        <h3>Was möchtest Du zukaufen?</h3>
-        <div class="navigationButton flex-item">
-          <buy-energy
-            [hero]="hero"
-            energy="life"
-            [cost]="getCostOfEnergyPurchase('life')"
-          ></buy-energy>
-        </div>
-        <div class="navigationButton flex-item" *ngIf="hero.knowsMagic === true">
-          <buy-energy
-            [hero]="hero"
-            energy="astral"
-            [cost]="getCostOfEnergyPurchase('astral')"
-          ></buy-energy>
-        </div>
-      </div>
-      <div
-        id="raiseAttribute"
-        *ngIf="state === 'raiseAttribute'"
-        class="flex-col center"
-      >
-        <h3>Welche Eigenschaft möchtest Du steigern?</h3>
-        <div
-          class="navigationButton flex-item"
-          *ngFor="let attribute of hero.attributes; index as i; keyvalue"
-        >
-          <edit-attribute
-            [attribute]="attribute"
-            [costOfAscension]="getCostOfAttributeAscension(attribute)"
-            [hero]="hero"
-          ></edit-attribute>
-        </div>
-      </div>
-      <div
-        id="raiseTalent"
-        *ngIf="state === 'raiseTalent'"
-        class="flex-col center"
-      >
-        <h3>Welches Talent möchtest Du steigern?</h3>
-        <div class="flex-col flex-item center">
-          <div class="flex-row padded searchContainer center">
-            <input
-              placeholder="Suchbegriff"
-              [value]="talentSearchTerm"
-              (input)="talentSearchTerm = $event.target.value"
-            />
-          </div>
-          <div class="talente padded">
-            <div
-              class="flex-col center"
-              *ngFor="
-                let skillGroup of hero.skillGroups
-                  | MatchesTalentSearchTermChildren : talentSearchTerm
-              "
-            >
-              <div class="skillGroupTitle">
-                {{ skillGroup.skillGroup.name }}
-              </div>
-              <div class="skillGroupEntries">
-                <div
-                  class="skillEntry"
-                  *ngFor="
-                    let skill of skillGroup.skills
-                      | MatchesTalentSearchTerm : talentSearchTerm
-                  "
+        }
+        @if (state === 'initial') {
+          <div id="firstStep" class="flex-col center">
+            <h3>Was möchtest Du mit {{ hero.name }} tun?</h3>
+            <div class="flex-col">
+              <button
+                class="navigationButton"
+                (click)="setState('raiseAttribute')"
+              >
+                Eigenschaft steigern
+              </button>
+              <button
+                class="navigationButton"
+                (click)="setState('raiseTalent')"
+              >
+                Talent steigern
+              </button>
+              @if (hero.knowsMagic === true) {
+                <button
+                  class="navigationButton"
+                  (click)="setState('raiseMagicTalent')"
                 >
-                  <edit-talent
-                    [skill]="skill"
-                    [hero]="hero"
-                    [costOfAscension]="getCostOfSkillAscension(skill)"
-                  ></edit-talent>
-                </div>
+                  Zauberfertigkeit steigern
+                </button>
+              }
+              <button class="navigationButton" (click)="setState('buyEnergy')">
+                {{
+                  hero.knowsMagic === true
+                    ? 'LE / AE zukaufen'
+                    : 'Lebensenergie zukaufen'
+                }}
+              </button>
+            </div>
+          </div>
+        }
+        @if (state === 'buyEnergy') {
+          <div id="buyEnergy" class="flex-col center">
+            <h3>Was möchtest Du zukaufen?</h3>
+            <div class="navigationButton flex-item">
+              <buy-energy
+                [hero]="hero"
+                energy="life"
+                [cost]="getCostOfEnergyPurchase('life')"
+              ></buy-energy>
+            </div>
+            @if (hero.knowsMagic === true) {
+              <div class="navigationButton flex-item">
+                <buy-energy
+                  [hero]="hero"
+                  energy="astral"
+                  [cost]="getCostOfEnergyPurchase('astral')"
+                ></buy-energy>
+              </div>
+            }
+          </div>
+        }
+        @if (state === 'raiseAttribute') {
+          <div id="raiseAttribute" class="flex-col center">
+            <h3>Welche Eigenschaft möchtest Du steigern?</h3>
+            @for (
+              attribute of hero.attributes;
+              track attribute;
+              let i = $index
+            ) {
+              <div class="navigationButton flex-item">
+                <edit-attribute
+                  [attribute]="attribute"
+                  [costOfAscension]="getCostOfAttributeAscension(attribute)"
+                  [hero]="hero"
+                ></edit-attribute>
+              </div>
+            }
+          </div>
+        }
+        @if (state === 'raiseTalent') {
+          <div id="raiseTalent" class="flex-col center">
+            <h3>Welches Talent möchtest Du steigern?</h3>
+            <div class="flex-col flex-item center">
+              <div class="flex-row padded searchContainer center">
+                <input
+                  placeholder="Suchbegriff"
+                  [value]="talentSearchTerm"
+                  (input)="talentSearchTerm = $event.target.value"
+                />
+              </div>
+              <div class="talente padded">
+                @for (
+                  skillGroup of hero.skillGroups
+                    | MatchesTalentSearchTermChildren: talentSearchTerm;
+                  track skillGroup
+                ) {
+                  <div class="flex-col center">
+                    <div class="skillGroupTitle">
+                      {{ skillGroup.skillGroup.name }}
+                    </div>
+                    <div class="skillGroupEntries">
+                      @for (
+                        skill of skillGroup.skills
+                          | MatchesTalentSearchTerm: talentSearchTerm;
+                        track skill
+                      ) {
+                        <div class="skillEntry">
+                          <edit-talent
+                            [skill]="skill"
+                            [hero]="hero"
+                            [costOfAscension]="getCostOfSkillAscension(skill)"
+                          ></edit-talent>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        id="raiseTalent"
-        *ngIf="state === 'raiseMagicTalent'"
-        class="flex-col center"
-      >
-        <h3>Welche Zauberfertigkeit möchtest Du steigern?</h3>
-        <div class="flex-col flex-item center">
-          <div class="flex-row padded searchContainer center">
-            <input
-              placeholder="Suchbegriff"
-              [value]="spellSearchTerm"
-              (input)="spellSearchTerm = $event.target.value"
-            />
-          </div>
-          <div class="talente padded">
-            <div
-              class="flex-col center spellGroup"
-              *ngFor="
-                let spellGroup of hero.spellGroups
-                  | MatchesSpellSearchTermChildren : spellSearchTerm
-              "
-            >
-              <div class="spellGroupTitle">
-                {{ spellGroup.spellGroup.name }}
+        }
+        @if (state === 'raiseMagicTalent') {
+          <div id="raiseTalent" class="flex-col center">
+            <h3>Welche Zauberfertigkeit möchtest Du steigern?</h3>
+            <div class="flex-col flex-item center">
+              <div class="flex-row padded searchContainer center">
+                <input
+                  placeholder="Suchbegriff"
+                  [value]="spellSearchTerm"
+                  (input)="spellSearchTerm = $event.target.value"
+                />
               </div>
-              <div class="spellGroupEntries">
-                <div
-                  class="spellEntry"
-                  *ngFor="
-                    let spell of spellGroup.spells
-                      | MatchesSpellSearchTerm : spellSearchTerm
-                  "
-                >
-                  <edit-spell
-                    [spell]="spell"
-                    [hero]="hero"
-                    [costOfAscension]="getCostOfSpellAscension(spell)"
-                  ></edit-spell>
-                </div>
+              <div class="talente padded">
+                @for (
+                  spellGroup of hero.spellGroups
+                    | MatchesSpellSearchTermChildren: spellSearchTerm;
+                  track spellGroup
+                ) {
+                  <div class="flex-col center spellGroup">
+                    <div class="spellGroupTitle">
+                      {{ spellGroup.spellGroup.name }}
+                    </div>
+                    <div class="spellGroupEntries">
+                      @for (
+                        spell of spellGroup.spells
+                          | MatchesSpellSearchTerm: spellSearchTerm;
+                        track spell
+                      ) {
+                        <div class="spellEntry">
+                          <edit-spell
+                            [spell]="spell"
+                            [hero]="hero"
+                            [costOfAscension]="getCostOfSpellAscension(spell)"
+                          ></edit-spell>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             </div>
           </div>
-        </div>
+        }
       </div>
-    </div>
+    }
   </div>
 </div>

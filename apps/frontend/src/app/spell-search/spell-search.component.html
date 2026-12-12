@@ -7,25 +7,27 @@
     />
   </div>
   <div class="talente padded">
-    <div
-      class="flex-col center spellGroup"
-      *ngFor="
-        let spellGroup of hero.spellGroups
-          | MatchesSpellSearchTermChildren: spellSearchTerm
-      "
-    >
-      <div class="spellGroupTitle border">{{ spellGroup.spellGroup.name }}</div>
-      <div class="spellGroupEntries">
-        <div
-          class="spellEntry"
-          *ngFor="
-            let spell of spellGroup.spells
-              | MatchesSpellSearchTerm: spellSearchTerm
-          "
-        >
-          <spell-card [spell]="spell"></spell-card>
+    @for (
+      spellGroup of hero.spellGroups
+        | MatchesSpellSearchTermChildren: spellSearchTerm;
+      track spellGroup
+    ) {
+      <div class="flex-col center spellGroup">
+        <div class="spellGroupTitle border">
+          {{ spellGroup.spellGroup.name }}
+        </div>
+        <div class="spellGroupEntries">
+          @for (
+            spell of spellGroup.spells
+              | MatchesSpellSearchTerm: spellSearchTerm;
+            track spell
+          ) {
+            <div class="spellEntry">
+              <spell-card [spell]="spell"></spell-card>
+            </div>
+          }
         </div>
       </div>
-    </div>
+    }
   </div>
 </div>

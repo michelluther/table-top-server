@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ActiveToast, Toast, ToastrService } from 'ngx-toastr';
+import { ActiveToast, ToastrService } from 'ngx-toastr';
 // import { Rx } from 'rxjs';
 import { Timer, TimerService } from 'app/domain/timer.service';
 import { TimerDialogComponent } from 'app/timer-dialog/timer-dialog.component';
@@ -31,7 +31,7 @@ export class RemoteControlReceiverService {
   private currentlyConnected = false;
   private timerDialogRef: MatDialogRef<TimerDialogComponent>
   private openImageDialogRef: MatDialogRef<ImagePopupComponent>
-  private timerToaster: ActiveToast<Toast>;
+  private timerToaster: ActiveToast<unknown>;
 
   constructor(private http: HttpClient, public dialog: MatDialog, private toastr: ToastrService, private timerService:TimerService) {
 

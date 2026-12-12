@@ -1,50 +1,88 @@
 <aside class="rules-tray" [class.open]="open">
-  <button type="button" class="rules-handle" (click)="toggle()" [attr.aria-expanded]="open"
-    aria-controls="rules-panel">
+  <button
+    type="button"
+    class="rules-handle"
+    (click)="toggle()"
+    [attr.aria-expanded]="open"
+    aria-controls="rules-panel"
+  >
     {{ open ? 'Schließen' : 'Regelfrage' }}
   </button>
 
-  <section id="rules-panel" class="rules-panel" aria-label="Regelfrage stellen" [attr.inert]="open ? null : ''">
+  <section
+    id="rules-panel"
+    class="rules-panel"
+    aria-label="Regelfrage stellen"
+    [attr.inert]="open ? null : ''"
+  >
     <h2>Regelfrage</h2>
 
     <form class="rules-form" (ngSubmit)="ask()">
       <label for="rules-question">Deine Frage zu den Regeln</label>
-      <p *ngIf="heroId !== null" class="rules-hint">Die Antwort rechnet mit den Werten des Helden dieser Seite.</p>
-      <textarea id="rules-question" name="question" [(ngModel)]="question" maxlength="500" rows="3"
-        placeholder="z. B. Was bewirkt ein Wuchtschlag?" (keydown.control.enter)="ask()"
-        (keydown.meta.enter)="ask()"></textarea>
+      @if (heroId !== null) {
+        <p class="rules-hint">
+          Die Antwort rechnet mit den Werten des Helden dieser Seite.
+        </p>
+      }
+      <textarea
+        id="rules-question"
+        name="question"
+        [(ngModel)]="question"
+        maxlength="500"
+        rows="3"
+        placeholder="z. B. Was bewirkt ein Wuchtschlag?"
+        (keydown.control.enter)="ask()"
+        (keydown.meta.enter)="ask()"
+      ></textarea>
       <button type="submit" [disabled]="busy || !question.trim()">
         {{ busy ? 'Antwort kommt…' : 'Fragen' }}
       </button>
     </form>
 
-    <p *ngIf="error" class="rules-error" role="alert">{{ error }}</p>
+    @if (error) {
+      <p class="rules-error" role="alert">{{ error }}</p>
+    }
 
-    <div *ngIf="answer" class="rules-answer" aria-live="polite">
-      <ng-container *ngFor="let segment of answerSegments">
-        <strong *ngIf="segment.bold">{{ segment.text }}</strong>
-        <ng-container *ngIf="!segment.bold">{{ segment.text }}</ng-container>
-      </ng-container>
-    </div>
+    @if (answer) {
+      <div class="rules-answer" aria-live="polite">
+        @for (segment of answerSegments; track segment) {
+          @if (segment.bold) {
+            <strong>{{ segment.text }}</strong>
+          }
+          @if (!segment.bold) {
+            {{ segment.text }}
+          }
+        }
+      </div>
+    }
 
-    <div *ngIf="hero" class="rules-hero">
-      <h3>Verwendete Werte von {{ hero.name }}</h3>
-      <dl>
-        <ng-container *ngFor="let value of hero.values">
-          <dt>{{ value.label }}</dt>
-          <dd>{{ value.value }}</dd>
-        </ng-container>
-      </dl>
-    </div>
+    @if (hero) {
+      <div class="rules-hero">
+        <h3>Verwendete Werte von {{ hero.name }}</h3>
+        <dl>
+          @for (value of hero.values; track value) {
+            <dt>{{ value.label }}</dt>
+            <dd>{{ value.value }}</dd>
+          }
+        </dl>
+      </div>
+    }
 
-    <div *ngIf="sources.length" class="rules-sources">
-      <h3>Gefundene Abschnitte</h3>
-      <ul>
-        <li *ngFor="let source of sources">
-          <span class="section">{{ source.section }}</span> {{ source.heading }}
-          <span *ngIf="source.page" class="page">({{ source.page }})</span>
-        </li>
-      </ul>
-    </div>
+    @if (sources.length) {
+      <div class="rules-sources">
+        <h3>Gefundene Abschnitte</h3>
+        <ul>
+          @for (source of sources; track source) {
+            <li>
+              <span class="section">{{ source.section }}</span>
+              {{ source.heading }}
+              @if (source.page) {
+                <span class="page">({{ source.page }})</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </section>
 </aside>

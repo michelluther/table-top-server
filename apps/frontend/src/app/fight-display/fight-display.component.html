@@ -1,5 +1,7 @@
 <div>
-  <div *ngFor="let hero of heroes">
-    <span>{{ hero.name }}</span>
-  </div>
+  @for (hero of heroes; track hero) {
+    <div>
+      <span>{{ hero.name }}</span>
+    </div>
+  }
 </div>

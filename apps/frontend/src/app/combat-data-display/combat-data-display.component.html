@@ -17,48 +17,72 @@
       </div>
     </div>
     <div class="flex-row">
-      <div class="flex-item" title="Basis (KO+KO+KK)/2 + Modifikator + Zukauf (max. KO/2)">
-        <label class="long">Lebensenergie:&nbsp;</label> {{ hero.life }}
-        (Basis {{ hero.lifeBreakdown.basis }} · Mod. {{ hero.lifeBreakdown.modifier }}
-        · Zukauf {{ hero.lifeBreakdown.bought }}/{{ hero.lifeBreakdown.boughtMax }})
+      <div
+        class="flex-item"
+        title="Basis (KO+KO+KK)/2 + Modifikator + Zukauf (max. KO/2)"
+      >
+        <label class="long">Lebensenergie:&nbsp;</label> {{ hero.life }} (Basis
+        {{ hero.lifeBreakdown.basis }} · Mod.
+        {{ hero.lifeBreakdown.modifier }} · Zukauf
+        {{ hero.lifeBreakdown.bought }}/{{ hero.lifeBreakdown.boughtMax }})
       </div>
-      <div class="flex-item" *ngIf="hero.knowsMagic" title="Basis (MU+IN+CH)/2 + Modifikator + Zukauf (max. CH)">
-        <label class="long">Astralenergie:&nbsp;</label> {{ hero.magicEnergy }}
-        (Basis {{ hero.magicEnergyBreakdown.basis }} · Mod. {{ hero.magicEnergyBreakdown.modifier }}
-        · Zukauf {{ hero.magicEnergyBreakdown.bought }}/{{ hero.magicEnergyBreakdown.boughtMax }})
-      </div>
+      @if (hero.knowsMagic) {
+        <div
+          class="flex-item"
+          title="Basis (MU+IN+CH)/2 + Modifikator + Zukauf (max. CH)"
+        >
+          <label class="long">Astralenergie:&nbsp;</label>
+          {{ hero.magicEnergy }} (Basis {{ hero.magicEnergyBreakdown.basis }} ·
+          Mod. {{ hero.magicEnergyBreakdown.modifier }} · Zukauf
+          {{ hero.magicEnergyBreakdown.bought }}/{{
+            hero.magicEnergyBreakdown.boughtMax
+          }})
+        </div>
+      }
     </div>
   </div>
   <div class="padded flex-item flex-col">
     <h4>Aktuelle Werte</h4>
     <div class="flex-col">
-      <div class="currentValues flex-item flex-row " *ngIf="hero.currentWeapon && hero.currentWeaponSkillIsMelee()">
-        <div class="flex-row">
-          <label>Attacke:&nbsp;</label><span class="currentValue"> {{ hero.currentAttack }}</span>
+      @if (hero.currentWeapon && hero.currentWeaponSkillIsMelee()) {
+        <div class="currentValues flex-item flex-row">
+          <div class="flex-row">
+            <label>Attacke:&nbsp;</label
+            ><span class="currentValue"> {{ hero.currentAttack }}</span>
+          </div>
+          <div class="flex-row">
+            <label>Parade:&nbsp;</label
+            ><span class="currentValue"> {{ hero.currentParade }}</span>
+          </div>
+          <div class="flex-row">
+            <label>Trefferpunkte:&nbsp;</label
+            ><span class="currentValue">
+              {{ hero.currentWeapon.damageDice }}W6+{{
+                hero.currentWeapon.damageAddPoints
+              }}</span
+            >
+          </div>
         </div>
-        <div class="flex-row">
-          <label>Parade:&nbsp;</label><span class="currentValue"> {{ hero.currentParade }}</span>
+      }
+      @if (hero.currentWeapon && hero.currentWeaponSkillIsLongRange()) {
+        <div class="currentValues flex-item flex-row">
+          <div class="flex-row">
+            <label>Fernkampfwert:&nbsp;</label
+            ><span>{{ hero.currentLongRangeValue }}</span>
+          </div>
+          <div class="flex-row">
+            <label>Trefferpunkte:&nbsp;</label>
+            <span
+              >{{ hero.currentWeapon.damageDice }}W6+{{
+                hero.currentWeapon.damageAddPoints
+              }}</span
+            >
+          </div>
         </div>
-        <div class="flex-row">
-          <label>Trefferpunkte:&nbsp;</label><span class="currentValue">
-            {{ hero.currentWeapon.damageDice }}W6+{{
-            hero.currentWeapon.damageAddPoints
-            }}</span>
-        </div>
-      </div>
-      <div class="currentValues flex-item flex-row" *ngIf="hero.currentWeapon && hero.currentWeaponSkillIsLongRange()">
-        <div class="flex-row">
-          <label>Fernkampfwert:&nbsp;</label><span>{{ hero.currentLongRangeValue }}</span>
-        </div>
-        <div class="flex-row">
-          <label>Trefferpunkte:&nbsp;</label>
-          <span>{{ hero.currentWeapon.damageDice }}W6+{{
-            hero.currentWeapon.damageAddPoints
-            }}</span>
-        </div>
-      </div>
+      }
       <div class="currentValues flex-item flex-row">
-        <label>Rüstungsschutz:&nbsp;</label><span class="currentValue"> {{ hero.armorValue }}</span>
+        <label>Rüstungsschutz:&nbsp;</label
+        ><span class="currentValue"> {{ hero.armorValue }}</span>
       </div>
     </div>
   </div>
@@ -67,39 +91,56 @@
     <div class="padded flex-item flex-col">
       <h4>Waffen</h4>
 
-      <fieldset class="form-group" *ngFor="let weapon of hero.weapons">
-        <label class="paper-radio">
-          <div class="flex-row border border-primary weapon-entry comic-shadow">
-            <input type="radio" name="selectedWeapon" class="flex-item"
-              [checked]="weapon.name === hero.currentWeapon?.name" value="{{ weapon.name }}"
-              (change)="updateCurrentWeapon(weapon)" />
-            <span class="weaponChoiceLabel flex-row">
-              <div class="flex-row">
-                <div class="weaponName">{{ weapon.name }}</div>
-                <div class="weaponDices">{{ weapon.damageText }}</div>
-              </div>
-            </span>
-          </div>
-        </label>
-      </fieldset>
+      @for (weapon of hero.weapons; track weapon) {
+        <fieldset class="form-group">
+          <label class="paper-radio">
+            <div
+              class="flex-row border border-primary weapon-entry comic-shadow"
+            >
+              <input
+                type="radio"
+                name="selectedWeapon"
+                class="flex-item"
+                [checked]="weapon.name === hero.currentWeapon?.name"
+                value="{{ weapon.name }}"
+                (change)="updateCurrentWeapon(weapon)"
+              />
+              <span class="weaponChoiceLabel flex-row">
+                <div class="flex-row">
+                  <div class="weaponName">{{ weapon.name }}</div>
+                  <div class="weaponDices">{{ weapon.damageText }}</div>
+                </div>
+              </span>
+            </div>
+          </label>
+        </fieldset>
+      }
     </div>
-    <div class="padded flex-item flex-col ">
+    <div class="padded flex-item flex-col">
       <h4>Rüstung</h4>
 
-      <fieldset class="form-group" *ngFor="let armor of hero.armor">
-        <label class="paper-radio">
-          <div class="flex-row border border-6 armor-entry comic-shadow">
-            <input type="checkbox" name="selectedArmor" class="flex-item" [checked]="armor.isEquipped"
-              value="{{ armor.name }}" (change)="updateEquippedArmor(armor)" />
-            <span class="weaponChoiceLabel flex-row">
-              <div class="flex-row">
-                <div class="weaponName">{{ armor.name }}</div>
-                <div class="weaponDices">{{ armor.rs }}</div>
-              </div>
-            </span>
-          </div>
-        </label>
-      </fieldset>
+      @for (armor of hero.armor; track armor) {
+        <fieldset class="form-group">
+          <label class="paper-radio">
+            <div class="flex-row border border-6 armor-entry comic-shadow">
+              <input
+                type="checkbox"
+                name="selectedArmor"
+                class="flex-item"
+                [checked]="armor.isEquipped"
+                value="{{ armor.name }}"
+                (change)="updateEquippedArmor(armor)"
+              />
+              <span class="weaponChoiceLabel flex-row">
+                <div class="flex-row">
+                  <div class="weaponName">{{ armor.name }}</div>
+                  <div class="weaponDices">{{ armor.rs }}</div>
+                </div>
+              </span>
+            </div>
+          </label>
+        </fieldset>
+      }
     </div>
   </div>
 </div>
