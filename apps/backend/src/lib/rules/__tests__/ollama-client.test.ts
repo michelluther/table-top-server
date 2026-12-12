@@ -1,0 +1,72 @@
+/**
+ * Ollama client contract tests (seam D).
+ *
+ * Replays a recorded stream from Ollama's OpenAI-compatible endpoint (a
+ * reasoning model answering an arithmetic question, trimmed to a few deltas),
+ * so the fake LLM used elsewhere can't drift from the real stream shape.
+ */
+
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import { createOllamaClient } from '../ollama-client';
+
+const recorded = fs.readFileSync(
+  path.join(__dirname, '../../../../tests/fixtures/ollama-reasoning-stream.sse'),
+  'utf8'
+);
+
+function sseResponse(text: string, chunkSize: number): Response {
+  const bytes = new TextEncoder().encode(text);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let i = 0; i < bytes.length; i += chunkSize) controller.enqueue(bytes.slice(i, i + chunkSize));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
+  const items: T[] = [];
+  for await (const item of iterable) items.push(item);
+  return items;
+}
+
+describe('Ollama client', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('yields the reasoning and the answer as separate kinds of chunks, in stream order', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sseResponse(recorded, 97)));
+    const client = createOllamaClient({ baseUrl: 'http://ollama', model: 'm', reasoningEffort: 'low' });
+
+    const chunks = await collect(client.streamChat([{ role: 'user', content: 'Was ist 17+25?' }]));
+
+    expect(chunks).toEqual([
+      { kind: 'reasoning', text: 'Here' },
+      { kind: 'reasoning', text: "'s" },
+      { kind: 'reasoning', text: ' a' },
+      { kind: 'answer', text: '4' },
+      { kind: 'answer', text: '2' },
+    ]);
+  });
+
+  it('asks the model with the configured reasoning effort', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse('data: [DONE]\n\n', 64));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createOllamaClient({ baseUrl: 'http://ollama', model: 'qwen', reasoningEffort: 'low' });
+
+    await collect(client.streamChat([{ role: 'user', content: 'Frage' }]));
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://ollama/v1/chat/completions');
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      model: 'qwen',
+      stream: true,
+      reasoning_effort: 'low',
+      messages: [{ role: 'user', content: 'Frage' }],
+    });
+  });
+});

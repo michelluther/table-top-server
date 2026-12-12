@@ -12,6 +12,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import type { ReasoningEffort } from './ollama-client';
 
 /** The Nx workspace root: the nearest directory upwards that contains nx.json. */
 function findRepoRoot(start: string): string {
@@ -24,11 +25,15 @@ function findRepoRoot(start: string): string {
   return dir;
 }
 
+const REASONING_EFFORTS: ReasoningEffort[] = ['none', 'low', 'medium', 'high'];
+
 export interface RulesConfig {
   referencePath: string;
   indexPath: string;
   ollamaBaseUrl: string;
   model: string;
+  /** How much the model may think before answering (RULES_REASONING). */
+  reasoningEffort: ReasoningEffort;
   topK: number;
 }
 
@@ -41,6 +46,7 @@ export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfi
     indexPath: env.RULES_INDEX_PATH ?? path.join(root, 'rules-index.sqlite3'),
     ollamaBaseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
     model: env.RULES_MODEL ?? 'qwen3.6:35b-a3b',
+    reasoningEffort: REASONING_EFFORTS.find((e) => e === env.RULES_REASONING) ?? 'none',
     topK: Number(env.RULES_TOP_K ?? 6),
   };
 }

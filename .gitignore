@@ -74,6 +74,8 @@ apps/frontend/hero-app/
 
 # Rules index built from the rules reference (contains rule text, rebuildable)
 rules-index.sqlite3*
+# Rules evaluation set and results: they quote the rulebook, keep out of the public repo
+rules-eval/
 
 .nx/self-healing
 .nx/migrate-runs
