@@ -13,7 +13,8 @@
     "user:list": "tsx scripts/manage-user.ts list",
     "user:create": "tsx scripts/manage-user.ts create",
     "user:reset": "tsx scripts/manage-user.ts reset",
-    "rules:index": "tsx scripts/build-rules-index.ts"
+    "rules:index": "tsx scripts/build-rules-index.ts",
+    "prisma:generate": "prisma generate"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -43,5 +44,21 @@
     "dotenv": "^17.3.1",
     "happy-dom": "^20.8.9",
     "vitest": "^4.1.2"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "prisma:generate",
+          "^build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "prisma:generate",
+          "^build"
+        ]
+      }
+    }
   }
 }

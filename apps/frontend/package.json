@@ -5,8 +5,7 @@
   "scripts": {
     "ng": "ng",
     "start": "NODE_OPTIONS=\"--openssl-legacy-provider\" ng serve --host 0.0.0.0",
-    "build": "NODE_OPTIONS=\"--openssl-legacy-provider\" ng build",
-    "test": "NODE_OPTIONS=\"--openssl-legacy-provider\" ng test"
+    "build": "NODE_OPTIONS=\"--openssl-legacy-provider\" ng build"
   },
   "files": [
     "hero-app"
