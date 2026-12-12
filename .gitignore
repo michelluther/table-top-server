@@ -76,3 +76,4 @@ apps/frontend/hero-app/
 rules-index.sqlite3*
 
 .nx/self-healing
+.nx/migrate-runs
