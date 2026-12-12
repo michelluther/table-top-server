@@ -4,6 +4,11 @@
     "outDir": "../../dist/out-tsc/apps/frontend",
     "module": "es2015",
     "baseUrl": "src",
+    "paths": {
+      "@dsa-monorepo/shared-types": ["../../../packages/shared-types/src/index.ts"],
+      "@dsa-monorepo/validation": ["../../../packages/validation/src/index.ts"],
+      "@dsa-monorepo/constants": ["../../../packages/constants/src/index.ts"]
+    },
     "types": []
   },
   "files": [
