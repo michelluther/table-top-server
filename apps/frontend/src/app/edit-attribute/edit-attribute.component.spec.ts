@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditAttributeComponent } from './edit-attribute.component';
 
@@ -6,7 +6,7 @@ describe('EditAttributeComponent', () => {
   let component: EditAttributeComponent;
   let fixture: ComponentFixture<EditAttributeComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ EditAttributeComponent ]
     })

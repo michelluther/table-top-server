@@ -1,20 +1,20 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { TalentCardComponent } from './talent-card.component';
+import { TalentCard } from './talent-card.component';
 
-describe('TalentCardComponent', () => {
-  let component: TalentCardComponent;
-  let fixture: ComponentFixture<TalentCardComponent>;
+describe('TalentCard', () => {
+  let component: TalentCard;
+  let fixture: ComponentFixture<TalentCard>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ TalentCardComponent ]
+      declarations: [ TalentCard ]
     })
     .compileComponents();
   }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(TalentCardComponent);
+    fixture = TestBed.createComponent(TalentCard);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

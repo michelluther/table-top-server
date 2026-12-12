@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TimerDialogComponent } from './timer-dialog.component';
 
@@ -6,7 +6,7 @@ describe('TimerDialogComponent', () => {
   let component: TimerDialogComponent;
   let fixture: ComponentFixture<TimerDialogComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ TimerDialogComponent ]
     })

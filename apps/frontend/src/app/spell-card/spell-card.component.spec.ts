@@ -1,20 +1,20 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SpellCardComponent } from './spell-card.component';
+import { SpellCard } from './spell-card.component';
 
-describe('SpellCardComponent', () => {
-  let component: SpellCardComponent;
-  let fixture: ComponentFixture<SpellCardComponent>;
+describe('SpellCard', () => {
+  let component: SpellCard;
+  let fixture: ComponentFixture<SpellCard>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ SpellCardComponent ]
+      declarations: [ SpellCard ]
     })
     .compileComponents();
   }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(SpellCardComponent);
+    fixture = TestBed.createComponent(SpellCard);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

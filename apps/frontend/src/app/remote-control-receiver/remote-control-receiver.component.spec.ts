@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RemoteControlReceiverComponent } from './remote-control-receiver.component';
 
@@ -6,7 +6,7 @@ describe('RemoteControlReceiverComponent', () => {
   let component: RemoteControlReceiverComponent;
   let fixture: ComponentFixture<RemoteControlReceiverComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ RemoteControlReceiverComponent ]
     })

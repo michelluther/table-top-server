@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SpellSearchComponent } from './spell-search.component';
 
@@ -6,7 +6,7 @@ describe('SpellSearchComponent', () => {
   let component: SpellSearchComponent;
   let fixture: ComponentFixture<SpellSearchComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ SpellSearchComponent ]
     })
