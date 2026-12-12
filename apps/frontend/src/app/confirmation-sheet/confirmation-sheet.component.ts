@@ -10,9 +10,9 @@ import { Component, Input, OnInit, Output, EventEmitter, ViewChild } from '@angu
 export class ConfirmationSheetComponent implements OnInit {
 
   @Input()
-  public confirmationText: String
+  public confirmationText: string
   @Input()
-  public showExternalTemplate: boolean = false
+  public showExternalTemplate = false
   @Output()
   confirm = new EventEmitter()
   @Output()

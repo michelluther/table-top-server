@@ -14,7 +14,7 @@ import { HeroService } from '../domain/hero.service';
 export class HeroCard implements OnInit {
 
 	heroProperty: Hero;
-	public baseUrl: String;
+	public baseUrl: string;
 
 	constructor(
 		private heroService: HeroService,

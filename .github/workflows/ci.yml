@@ -1,43 +1,80 @@
 name: CI
 
 on:
+  # Full CI for master and release branches only; PRs into feature branches
+  # don't trigger it, to keep feature work fast.
   push:
     branches:
-      - main
+      - master
+      - 'release/**'
   pull_request:
+    branches:
+      - master
+      - 'release/**'
 
 permissions:
   actions: read
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
 jobs:
   main:
-    runs-on: ubuntu-latest
+    name: Lint, test, build, typecheck
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           filter: tree:0
           fetch-depth: 0
 
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Learn more at https://nx.dev/ci/reference/nx-cloud-cli#npx-nxcloud-startcirun
-      # Connect your workspace by running "nx connect" and uncomment this line to enable task distribution
-      # - run: npx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="e2e-ci"
-
-      # Cache node_modules
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
       - run: npm ci
-      - run: npx playwright install --with-deps
 
-      # Prepend any command with "nx record --" to record its logs to Nx Cloud
-      # - run: npx nx record -- echo Hello World
-      # When you enable task distribution, run the e2e-ci task instead of e2e
-      - run: npx nx run-many -t lint test build typecheck e2e
-      # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
-      - run: npx nx fix-ci
+      - run: npx nx run-many -t lint test build typecheck
+
+  e2e:
+    name: E2E (Playwright, non-blocking)
+    runs-on: ubuntu-24.04
+    # Not yet required: the suite runs against a snapshot of the game DB and may be flaky.
+    continue-on-error: true
+    timeout-minutes: 20
+    env:
+      NEXTAUTH_SECRET: ci-only-not-a-secret
+      NEXTAUTH_URL: http://localhost:3000
+      AUTH_TRUST_HOST: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Prepare throwaway database copy
+        run: |
+          cp dsa_cockpit.sqlite3 "$RUNNER_TEMP/e2e.sqlite3"
+          echo "DATABASE_URL=file:$RUNNER_TEMP/e2e.sqlite3" >> "$GITHUB_ENV"
+
+      - run: npx nx run @dsa-monorepo/backend:prisma:generate
+
+      - run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

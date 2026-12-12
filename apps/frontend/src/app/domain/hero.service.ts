@@ -25,7 +25,7 @@ export class HeroService {
 
 	}
 
-	getHeroes(force: boolean = false) : Promise<Hero[]> {
+	getHeroes(force = false) : Promise<Hero[]> {
 		if (this._heroes && !force) {
 			return new Promise((resolve, reject) => {
 				resolve(this._heroes)
@@ -37,8 +37,8 @@ export class HeroService {
 					if (!this._heroes) {
 						this._heroes = [];
 					}
-					let heroes = await this.extractData(response.characters);
-					for (let hero of heroes) {
+					const heroes = await this.extractData(response.characters);
+					for (const hero of heroes) {
 						const bufferdHero = this._heroes ? this._heroes.find(h => h.id === hero.id) : null;
 						if (bufferdHero) {
 							Object.assign(bufferdHero, hero);

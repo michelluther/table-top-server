@@ -21,15 +21,15 @@ import { ActualSkill } from '../domain/actualSkill';
 })
 export class HeroDetailComponent implements OnInit {
 
-	talentSearchTerm: String = '';
-	talentSearchActive: boolean = false;
+	talentSearchTerm = '';
+	talentSearchActive = false;
 	// autoSearchTerm: Observable<String> = '';
 	searchCtrl: FormControl;
 	hero: Hero;
 	@Input()
-	_detailArea: String;
-	private baseUrl: String;
-	public things: Promise<Object[]>;
+	_detailArea: string;
+	private baseUrl: string;
+	public things: Promise<object[]>;
 	// public filteredThings: Observable<Any[]>;
 	public filteredSkills: Observable<ActualSkill[]>;
 	breakpoint: number;
@@ -44,9 +44,8 @@ export class HeroDetailComponent implements OnInit {
 		this.detailArea = 'character';
 		this.searchCtrl = new FormControl();
 		this.baseUrl = UrlService.getBaseUrl();
-		let that = this;
 		new Promise((resolve, reject) => {
-			let heroTimer = setInterval(() => {
+			const heroTimer = setInterval(() => {
 				if (this.hero && this.hero.skills) {
 					console.debug(this.hero.skills);
 					resolve(
@@ -101,7 +100,6 @@ export class HeroDetailComponent implements OnInit {
 	}
 
 	removeWeaponFromInventory(weapon):void {
-		debugger;
 	}
 
 

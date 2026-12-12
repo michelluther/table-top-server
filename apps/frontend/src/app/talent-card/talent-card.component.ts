@@ -11,7 +11,7 @@ import { SkillService } from '../domain/skills.service';
 export class TalentCard implements OnInit {
 
   @Input()
-  state: string = '';
+  state = '';
   skillProperty: ActualSkill;
 
   constructor(private skillService: SkillService) { }

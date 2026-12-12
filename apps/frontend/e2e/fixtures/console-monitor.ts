@@ -27,11 +27,13 @@ type ConsoleMonitorFixture = {
  * ```
  */
 export const test = base.extend<ConsoleMonitorFixture>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright fixture signature
   consoleErrors: async ({}, use) => {
     const errors: ConsoleMessage[] = [];
     await use(errors);
   },
 
+  // eslint-disable-next-line no-empty-pattern -- Playwright fixture signature
   consoleWarnings: async ({}, use) => {
     const warnings: ConsoleMessage[] = [];
     await use(warnings);

@@ -13,7 +13,7 @@ export class SpellSearchComponent implements OnInit {
   hero: Hero;
   @Input()
   searchActive: boolean;
-  spellSearchTerm: String = '';
+  spellSearchTerm = '';
 
   constructor() { }
 

@@ -1,7 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "commonjs",
     "outDir": "../../dist/packages/shared-types",
     "declaration": true,
     "rootDir": "./src"

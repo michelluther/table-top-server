@@ -110,13 +110,13 @@ export const POST = withAuth(
       if (character.avatar) {
         const oldPath = join(process.cwd(), 'public', character.avatar);
         if (existsSync(oldPath)) {
-          await unlink(oldPath).catch(() => {});
+          await unlink(oldPath).catch(() => { /* ignore: file may already be gone */ });
         }
       }
       if (character.avatar_small) {
         const oldThumbPath = join(process.cwd(), 'public', character.avatar_small);
         if (existsSync(oldThumbPath)) {
-          await unlink(oldThumbPath).catch(() => {});
+          await unlink(oldThumbPath).catch(() => { /* ignore: file may already be gone */ });
         }
       }
 
@@ -192,14 +192,14 @@ export const DELETE = withAuth(
       if (character.avatar) {
         const avatarPath = join(process.cwd(), 'public', character.avatar);
         if (existsSync(avatarPath)) {
-          await unlink(avatarPath).catch(() => {});
+          await unlink(avatarPath).catch(() => { /* ignore: file may already be gone */ });
         }
       }
 
       if (character.avatar_small) {
         const thumbPath = join(process.cwd(), 'public', character.avatar_small);
         if (existsSync(thumbPath)) {
-          await unlink(thumbPath).catch(() => {});
+          await unlink(thumbPath).catch(() => { /* ignore: file may already be gone */ });
         }
       }
 

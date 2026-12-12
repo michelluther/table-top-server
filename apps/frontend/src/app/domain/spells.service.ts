@@ -48,7 +48,7 @@ export class SpellService {
   }
 
   extractSpells(body: any[]): Spell[] {
-    let spells = [];
+    const spells = [];
     body.forEach(spell => {
       spells.push(new Spell(spell));
     });
@@ -56,7 +56,7 @@ export class SpellService {
   }
 
   extractSpellTypes(body: any[]): SpellGroup[] {
-    let spellTypes = [];
+    const spellTypes = [];
     body.forEach(spellType => {
       spellTypes.push(new SpellGroup(spellType, this.chRef));
     });

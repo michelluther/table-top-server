@@ -7,6 +7,7 @@
     "sourceMap": true,
     "esModuleInterop": true,
     "declaration": false,
+    "declarationMap": false,
     "moduleResolution": "bundler",
     "emitDecoratorMetadata": false,
     "experimentalDecorators": true,
@@ -35,9 +36,6 @@
   "references": [
     {
       "path": "./tsconfig.app.json"
-    },
-    {
-      "path": "./tsconfig.spec.json"
     }
   ]
 }

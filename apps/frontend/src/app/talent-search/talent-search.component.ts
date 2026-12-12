@@ -13,7 +13,7 @@ export class TalentSearchComponent implements OnInit {
   hero: Hero;
   @Input()
   searchActive: boolean;
-  talentSearchTerm: String = '';
+  talentSearchTerm = '';
   @Input() 
   editMode: boolean
 

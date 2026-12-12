@@ -14,7 +14,7 @@ export class ExperienceAdditionComponent implements OnInit {
   @Output()
   cancel = new EventEmitter()
 
-  public newPointsToAdd: number = 10
+  public newPointsToAdd = 10
 
   constructor(public dialog: MatDialog, @Inject(MAT_DIALOG_DATA) public data: ConfirmationData) { }
 

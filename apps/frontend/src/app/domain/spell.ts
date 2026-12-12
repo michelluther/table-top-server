@@ -1,17 +1,17 @@
 export class Spell {
 
   id: number;
-  name: String;
+  name: string;
   spellGroupId: number;
   // be: String;
 
-  dice1: String;
-  dice2: String;
-  dice3: String;
-  be: String;
+  dice1: string;
+  dice2: string;
+  dice3: string;
+  be: string;
   complexity: string
   
-  constructor(dataObject: Object) {
+  constructor(dataObject: object) {
 
     this.spellGroupId = dataObject['type'];
     this.id = dataObject['id'];

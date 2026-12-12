@@ -5,14 +5,14 @@ import { ChangeDetectorRef } from '@angular/core';
 export class SkillGroup {
 
   id: number;
-  name: String;
+  name: string;
   skills: Skill[];
   hasThreeDices: boolean;
   hasAttackParade: boolean;
   isLongRangeWeaponSkill: boolean;
-  skillType: String;
+  skillType: string;
 
-  constructor(dataObject: Object, private chRef: ChangeDetectorRef) {
+  constructor(dataObject: object, private chRef: ChangeDetectorRef) {
     this.name = dataObject['name'];
     this.id = dataObject['id'];
     if (this.id == 1 || this.id == 8) {
@@ -45,7 +45,7 @@ export class SkillGroup {
     return `price${this.skillType}`
   }
 
-  getSkillsPromise(): Promise<Object[]> {
+  getSkillsPromise(): Promise<object[]> {
     return new Promise((resolve, reject) => {
       setTimeout(() => resolve([{ value: 1 }, { value: 2 }]), 1000)
     });;

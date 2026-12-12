@@ -44,7 +44,7 @@ export class WeaponService {
   }
 
   extractWeapons(body: any[], skills: Skill[] = null): Weapon[] {
-    let weapons = [];
+    const weapons = [];
     
     body.forEach(weapon => {
       weapons.push(new Weapon(

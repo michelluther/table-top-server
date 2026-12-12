@@ -22,11 +22,11 @@ export class ActualAttribute {
     return this.valueNumber
   }
 
-  get name(): String {
+  get name(): string {
     return this.attribute.name
   }
 
-  get short(): String {
+  get short(): string {
     return this.attribute.short
   }
 

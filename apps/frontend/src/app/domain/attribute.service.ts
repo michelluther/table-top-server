@@ -5,10 +5,10 @@ import { Attribute } from './attribute'
 @Injectable()
 export class AttributeService {
 
-	private attributesConfigured:Map<String, Attribute>
+	private attributesConfigured:Map<string, Attribute>
 
 	constructor() { 
-		this.attributesConfigured = new Map<String, Attribute>([
+		this.attributesConfigured = new Map<string, Attribute>([
 		['MU', new Attribute('MU', 'Mut', 'MU')],
         ['KL', new Attribute('KL', 'Klugheit', 'KL')],
         ['IN', new Attribute('IN', 'Intuition', 'IN')],
@@ -20,7 +20,7 @@ export class AttributeService {
     ])
 	}
 
-	get attributes():Map<String, Attribute> {
+	get attributes():Map<string, Attribute> {
 		return this.attributesConfigured
 	}
 

@@ -69,6 +69,14 @@
     "lint": {
       "executor": "@nx/eslint:lint"
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^typecheck"],
+      "options": {
+        "command": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+        "cwd": "{projectRoot}"
+      }
+    },
     "test": {
       "executor": "@angular-devkit/build-angular:karma",
       "options": {

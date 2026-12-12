@@ -7,9 +7,9 @@ import { Router } from '@angular/router';
 
 class MenuItem {
 
-  title: String
-  target: String
-  detailArea: String
+  title: string
+  target: string
+  detailArea: string
 
 
   constructor(config){
@@ -33,13 +33,13 @@ export class DetailNavigationComponent implements OnInit {
   menuVisible: boolean
 
   @Input()
-  detailArea: String;
+  detailArea: string;
 
   @Output()
-  navToArea: EventEmitter<String> = new EventEmitter<String>();
+  navToArea: EventEmitter<string> = new EventEmitter<string>();
   
 
-  menu: Array<Object>
+  menu: Array<object>
 
   constructor(private elRef: ElementRef, private router: Router) { 
     this.detailArea = 'character'
@@ -50,7 +50,7 @@ export class DetailNavigationComponent implements OnInit {
   }
 
   updateNavigation() {
-    let menu = [
+    const menu = [
       new MenuItem({title: 'Allgemein', target: 'Allgemein'}), 
     ]
     if(this.hero)
@@ -73,17 +73,17 @@ export class DetailNavigationComponent implements OnInit {
   }
 
   navTo(target) {
-    let menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target]
+    const menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target]
     menuTarget.scrollIntoView()
   }
 
   navToSkillGroup(target) {
-    let menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target.skillGroup.name]
+    const menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target.skillGroup.name]
     menuTarget.scrollIntoView()
   }
 
   navToSpellGroup(target) {
-    let menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target.spellGroup.name]
+    const menuTarget = this.elRef.nativeElement.parentElement.getElementsByClassName('menuItem')[target.spellGroup.name]
     menuTarget.scrollIntoView()
   }
 

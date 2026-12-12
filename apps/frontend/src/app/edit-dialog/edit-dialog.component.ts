@@ -11,7 +11,7 @@ import { Hero } from 'app/domain/hero';
 import { EditAttributeComponent } from 'app/edit-attribute/edit-attribute.component';
 import { HeroService } from '../domain/hero.service';
 import { ActualSpell } from 'app/domain/actualSpell';
-import { ENERGY_PURCHASE_COLUMN, EnergyKind, nextEnergyPurchaseRow } from '../../../../../packages/constants/src/derived-energies';
+import { ENERGY_PURCHASE_COLUMN, EnergyKind, nextEnergyPurchaseRow } from '@dsa-monorepo/constants';
 
 @Component({
     selector: 'edit-dialog',
@@ -27,10 +27,10 @@ export class EditDialogComponent implements OnInit {
 
   private pricingTable: Array<AscensionPricing>
   private enhancementPricingService: EnhancementPricingService
-  private state: String
+  private state: string
   private _hero: Hero
-  talentSearchTerm: String = '';
-  spellSearchTerm: String = '';
+  talentSearchTerm = '';
+  spellSearchTerm = '';
 
   constructor(
     private heroService: HeroService,
@@ -57,7 +57,7 @@ export class EditDialogComponent implements OnInit {
     this.state = state;
   }
 
-  public getState(): String {
+  public getState(): string {
     return 'initial'
   }
 

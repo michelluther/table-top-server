@@ -33,7 +33,7 @@ export class AdminTimerComponent implements OnInit {
   }
 
   setTimer(title:string, minutes:number, seconds:number):void {
-    this.timer.title = title,
+    this.timer.title = title
     this.timer.minutes = minutes
     this.timer.seconds = seconds
   }

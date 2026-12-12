@@ -31,9 +31,9 @@ export class InventoryDisplayComponent implements OnInit {
 
   public selectedSkillId: number
 
-  public showAddWeaponSheet: boolean = false
-  public showAddArmorSheet: boolean = false
-  public showAddInventorySheet: boolean = false
+  public showAddWeaponSheet = false
+  public showAddArmorSheet = false
+  public showAddInventorySheet = false
   private _addWeapon: Weapon
   private _weaponToDelete: Weapon
   private _armorToDelete: Armor
@@ -55,8 +55,8 @@ export class InventoryDisplayComponent implements OnInit {
     this.skillService.getWeaponSkills().then(weaponSkills => {
       this.weaponSkills = weaponSkills;
       this.newWeapon = new Weapon(null, 'new weapon', 1, 4, 14, this.weaponSkills[0], null, 0)
-      this.newArmor = new Armor(null, 'Neue Rüstung', 2, 2, false, 0),
-        this.newInventoryItem = new InventoryItem(null, 'Neues Ding', 1, 1)
+      this.newArmor = new Armor(null, 'Neue Rüstung', 2, 2, false, 0)
+      this.newInventoryItem = new InventoryItem(null, 'Neues Ding', 1, 1)
     })
 
   }

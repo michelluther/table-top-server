@@ -1,24 +1,24 @@
 export class Attribute {
 
-    private attributeId: String
-    private attributeName: String
-    private _short: String
+    private attributeId: string
+    private attributeName: string
+    private _short: string
     
-    constructor(attributeId: String, attributeName: String, short: String ) {
+    constructor(attributeId: string, attributeName: string, short: string ) {
         this.attributeName = attributeName
         this.attributeId = attributeId
         this._short = short
     }
 
-    public get name(): String {
+    public get name(): string {
         return this.attributeName
     }
 
-    public get short(): String {
+    public get short(): string {
         return this._short
     }
 
-    public get id(): String {
+    public get id(): string {
         return this.attributeId
     }
   }

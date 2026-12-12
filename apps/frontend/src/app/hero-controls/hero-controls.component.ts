@@ -14,7 +14,7 @@ import { MagicDisplayComponent } from 'app/magic-display/magic-display.component
 export class HeroControls {
 
 	@Input()
-	listMode: boolean = false;
+	listMode = false;
 	
 	private _hero: Hero;
 	private lifeDisplayNumber: number;

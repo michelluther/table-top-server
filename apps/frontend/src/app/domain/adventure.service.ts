@@ -44,9 +44,9 @@ export class AdventureService {
     }
 
     extractAdventures(body: any[]): Adventure[] {
-        let adventures = [];
+        const adventures = [];
         body.forEach(function (adventure) {
-            var newAdventure = new Adventure()
+            const newAdventure = new Adventure()
             newAdventure.setData(adventure);
             adventures.push(newAdventure);
         }.bind(this));
@@ -91,7 +91,7 @@ export class AdventureService {
             const combatants = [];
             for (const npcResult of response) {
                 if(npcResult.character) {
-                    let character = await new Hero(this.skillService, this.spellService,
+                    const character = await new Hero(this.skillService, this.spellService,
                                             this.attributeService).setData(npcResult.character);
                     character.isHero = false;
                     combatants.push(character);
@@ -198,7 +198,7 @@ export class Adventure {
         this.id = dataObject.id
         this.name = dataObject.name
         ;(dataObject.images ?? []).forEach(image => {
-            let imageObject = new Image(Adventure.buildImageLink(image.url), image.caption, image.sequence)
+            const imageObject = new Image(Adventure.buildImageLink(image.url), image.caption, image.sequence)
             this.images.push(imageObject)
         })
         ;(dataObject.characters ?? []).forEach(character => {
