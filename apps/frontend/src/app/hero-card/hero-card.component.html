@@ -8,42 +8,50 @@
       </div>
     </div>
     <div class="cardContentContainer" (click)="gotoDetail()">
-      <ul *ngIf="hero.currentWeapon && hero.currentWeaponSkillIsMelee()">
-        <li>
-          <div class="label">Attacke:</div>
-          {{ hero.currentAttack }}
-        </li>
-        <li>
-          <div class="label">Parade:</div>
-          {{ hero.currentParade }}
-        </li>
-        <li>
-          <div class="label">Trefferpunkte:</div>
-          {{ hero.currentWeaponDamageText }}
-        </li>
-        <li>
-          <p>Rüstung: {{hero.armorValue}}</p>
-        </li>
-      </ul>
-      <ul *ngIf="hero.currentWeapon && hero.currentWeaponSkillIsLongRange()">
-        <li>
-          <div class="label">Fernkampfwert:</div>
-          {{ hero.currentLongRangeValue }}
-        </li>
-        <li>
-          <div class="label">Trefferpunkte:</div>
-          {{ hero.currentWeaponDamageText }}
-        </li>
-        <li>
-          <p>Rüstung: {{hero.armorValue}}</p>
-        </li>
-      </ul>
+      @if (hero.currentWeapon && hero.currentWeaponSkillIsMelee()) {
+        <ul>
+          <li>
+            <div class="label">Attacke:</div>
+            {{ hero.currentAttack }}
+          </li>
+          <li>
+            <div class="label">Parade:</div>
+            {{ hero.currentParade }}
+          </li>
+          <li>
+            <div class="label">Trefferpunkte:</div>
+            {{ hero.currentWeaponDamageText }}
+          </li>
+          <li>
+            <p>Rüstung: {{ hero.armorValue }}</p>
+          </li>
+        </ul>
+      }
+      @if (hero.currentWeapon && hero.currentWeaponSkillIsLongRange()) {
+        <ul>
+          <li>
+            <div class="label">Fernkampfwert:</div>
+            {{ hero.currentLongRangeValue }}
+          </li>
+          <li>
+            <div class="label">Trefferpunkte:</div>
+            {{ hero.currentWeaponDamageText }}
+          </li>
+          <li>
+            <p>Rüstung: {{ hero.armorValue }}</p>
+          </li>
+        </ul>
+      }
     </div>
     <div class="actionsContainer">
       <hero-controls [hero]="hero"> </hero-controls>
     </div>
   </div>
   <div class="heroAvatar" (click)="gotoDetail()">
-    <img class="heroAvatarImage no-border" src="{{ baseUrl }}{{ hero.avatar_small }}" height="100%" />
+    <img
+      class="heroAvatarImage no-border"
+      src="{{ baseUrl }}{{ hero.avatar_small }}"
+      height="100%"
+    />
   </div>
 </div>

@@ -10,12 +10,13 @@
       </div>
     </div>
   </button>
-  <confirmation-sheet
-    *ngIf="state === 'toBeConfirmed'"
-    confirmationText="Zahle {{ costOfAscension }} um {{
-      spell.spell.name
-    }} zu steigern?"
-    (confirm)="confirmIncrease()"
-    (cancel)="cancelIncrease()"
-  ></confirmation-sheet>
+  @if (state === 'toBeConfirmed') {
+    <confirmation-sheet
+      confirmationText="Zahle {{ costOfAscension }} um {{
+        spell.spell.name
+      }} zu steigern?"
+      (confirm)="confirmIncrease()"
+      (cancel)="cancelIncrease()"
+    ></confirmation-sheet>
+  }
 </div>

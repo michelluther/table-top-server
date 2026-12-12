@@ -1,10 +1,17 @@
 <div class="padded flex-col center">
-  <div class="row inventoryItem carriedWeightSummary" [class.overloaded]="hero.isOverloaded">
+  <div
+    class="row inventoryItem carriedWeightSummary"
+    [class.overloaded]="hero.isOverloaded"
+  >
     <div class="inventoryItemName">Getragenes Gewicht (Tragkraft):</div>
-    <div class="inventoryItemAmount">{{ hero.carriedWeightInStein }} / {{ hero.tragkraft }} Stein</div>
-    <div class="overloadWarning" *ngIf="hero.isOverloaded">
-      <i class="fa fa-exclamation-triangle"></i> Überladen!
+    <div class="inventoryItemAmount">
+      {{ hero.carriedWeightInStein }} / {{ hero.tragkraft }} Stein
     </div>
+    @if (hero.isOverloaded) {
+      <div class="overloadWarning">
+        <i class="fa fa-exclamation-triangle"></i> Überladen!
+      </div>
+    }
   </div>
   <hr />
   <h4 class="inventoryGroupTitle inventoryMoneyTitle">Geld</h4>
@@ -43,36 +50,37 @@
   <button (click)="addWeaponToInventory()" class="addButton">
     <i class="fa fa-plus-square"></i> Waffe hinzufügen
   </button>
-  <div class="addInventoryItem" *ngIf="showAddWeaponSheet === true">
-    <confirmation-sheet
-      showExternalTemplate="true"
-      (confirm)="addWeapon()"
-      (cancel)="cancelAddWeaponToInventory()"
-    >
-      <div class="addWeaponForm">
-        <div>Neue Waffe</div>
-        <span>Name</span>
-        <input [(ngModel)]="newWeapon.name" />
-        <span>Trefferpunkte Würfel</span>
-        <input [(ngModel)]="newWeapon.damageDice" />
-        <span>Trefferpunkte Zusatzpunkte</span>
-        <input [(ngModel)]="newWeapon._damageAddPoints" />
-        <span>Körperkraft Zuschlag</span>
-        <input [(ngModel)]="newWeapon.extraPointsFromKk" />
-        <span>Gewicht (Unzen)</span>
-        <input [(ngModel)]="newWeapon.weight" />
-        <span>Kampftalent</span>
-        <select [(ngModel)]="selectedSkillId">
-          <option
-            *ngFor="let weaponSkill of weaponSkills"
-            [value]="weaponSkill.id"
-          >
-            {{ weaponSkill.name }}
-          </option>
-        </select>
-      </div>
-    </confirmation-sheet>
-  </div>
+  @if (showAddWeaponSheet === true) {
+    <div class="addInventoryItem">
+      <confirmation-sheet
+        showExternalTemplate="true"
+        (confirm)="addWeapon()"
+        (cancel)="cancelAddWeaponToInventory()"
+      >
+        <div class="addWeaponForm">
+          <div>Neue Waffe</div>
+          <span>Name</span>
+          <input [(ngModel)]="newWeapon.name" />
+          <span>Trefferpunkte Würfel</span>
+          <input [(ngModel)]="newWeapon.damageDice" />
+          <span>Trefferpunkte Zusatzpunkte</span>
+          <input [(ngModel)]="newWeapon._damageAddPoints" />
+          <span>Körperkraft Zuschlag</span>
+          <input [(ngModel)]="newWeapon.extraPointsFromKk" />
+          <span>Gewicht (Unzen)</span>
+          <input [(ngModel)]="newWeapon.weight" />
+          <span>Kampftalent</span>
+          <select [(ngModel)]="selectedSkillId">
+            @for (weaponSkill of weaponSkills; track weaponSkill) {
+              <option [value]="weaponSkill.id">
+                {{ weaponSkill.name }}
+              </option>
+            }
+          </select>
+        </div>
+      </confirmation-sheet>
+    </div>
+  }
   <table>
     <tr>
       <th>Name</th>
@@ -82,28 +90,37 @@
       <th></th>
     </tr>
 
-    <tr *ngFor="let weapon of hero.weapons" class="">
-      <td class="inventoryItemName">{{ weapon.name }}</td>
-      <td class="inventoryDamage">{{ weapon.damageTextGeneral }}</td>
-      <td class="inventoryDamage">{{ weapon.skill.name }}</td>
-      <td class="inventoryItemAmount">{{ weapon.weight }}</td>
-
-      <td class="flex-spaces child-borders">
-        <button
-          class="carriedToggle"
-          [class.carried]="weapon.isCarried"
-          [class.stashed]="!weapon.isCarried"
-          (click)="toggleWeaponCarried(weapon)"
-          [title]="weapon.isCarried ? 'Wird am Körper getragen - klicken, um zu verstauen' : 'Ist verstaut - klicken, um mitzunehmen'"
-        >
-          <i class="fa" [class.fa-male]="weapon.isCarried" [class.fa-archive]="!weapon.isCarried"></i>
-        </button>
-        <button (click)="removeWeaponFromInventory(weapon)">
-          <i class="fa fa-trash"></i>
-        </button>
-      </td>
-      <input class="modal-state" id="modal-{{ weapon.id }}" type="checkbox" />
-    </tr>
+    @for (weapon of hero.weapons; track weapon) {
+      <tr class="">
+        <td class="inventoryItemName">{{ weapon.name }}</td>
+        <td class="inventoryDamage">{{ weapon.damageTextGeneral }}</td>
+        <td class="inventoryDamage">{{ weapon.skill.name }}</td>
+        <td class="inventoryItemAmount">{{ weapon.weight }}</td>
+        <td class="flex-spaces child-borders">
+          <button
+            class="carriedToggle"
+            [class.carried]="weapon.isCarried"
+            [class.stashed]="!weapon.isCarried"
+            (click)="toggleWeaponCarried(weapon)"
+            [title]="
+              weapon.isCarried
+                ? 'Wird am Körper getragen - klicken, um zu verstauen'
+                : 'Ist verstaut - klicken, um mitzunehmen'
+            "
+          >
+            <i
+              class="fa"
+              [class.fa-male]="weapon.isCarried"
+              [class.fa-archive]="!weapon.isCarried"
+            ></i>
+          </button>
+          <button (click)="removeWeaponFromInventory(weapon)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+        <input class="modal-state" id="modal-{{ weapon.id }}" type="checkbox" />
+      </tr>
+    }
   </table>
   <hr />
 
@@ -111,25 +128,27 @@
   <button class="addButton" (click)="addArmorToInventory()">
     <i class="fa fa-plus-square"></i> Rüstung hinzufügen
   </button>
-  <div class="addInventoryItem" *ngIf="showAddArmorSheet === true">
-    <confirmation-sheet
-      showExternalTemplate="true"
-      (confirm)="addArmor()"
-      (cancel)="cancelAddArmorToInventory()"
-    >
-      <div class="addWeaponForm">
-        <div>Neue Rüstung</div>
-        <span>Name</span>
-        <input [(ngModel)]="newArmor.name" />
-        <span>Rüstungsschutz</span>
-        <input [(ngModel)]="newArmor.rs" />
-        <span>Behinderung</span>
-        <input [(ngModel)]="newArmor.behinderung" />
-        <span>Gewicht (Unzen)</span>
-        <input [(ngModel)]="newArmor.weight" />
-      </div>
-    </confirmation-sheet>
-  </div>
+  @if (showAddArmorSheet === true) {
+    <div class="addInventoryItem">
+      <confirmation-sheet
+        showExternalTemplate="true"
+        (confirm)="addArmor()"
+        (cancel)="cancelAddArmorToInventory()"
+      >
+        <div class="addWeaponForm">
+          <div>Neue Rüstung</div>
+          <span>Name</span>
+          <input [(ngModel)]="newArmor.name" />
+          <span>Rüstungsschutz</span>
+          <input [(ngModel)]="newArmor.rs" />
+          <span>Behinderung</span>
+          <input [(ngModel)]="newArmor.behinderung" />
+          <span>Gewicht (Unzen)</span>
+          <input [(ngModel)]="newArmor.weight" />
+        </div>
+      </confirmation-sheet>
+    </div>
+  }
   <table>
     <tr>
       <th>Name</th>
@@ -138,49 +157,61 @@
       <th>Gewicht (Unzen)</th>
       <th></th>
     </tr>
-    <tr *ngFor="let armor of hero.armor" class="">
-      <td class="inventoryItemName">{{ armor.name }}</td>
-      <td class="inventoryDamage">{{ armor.rs }}</td>
-      <td class="inventoryDamage">{{ armor.behinderung }}</td>
-      <td class="inventoryItemAmount">{{ armor.weight }}</td>
-      <td>
-        <button
-          class="carriedToggle"
-          [class.carried]="armor.isCarried"
-          [class.stashed]="!armor.isCarried"
-          (click)="toggleArmorCarried(armor)"
-          [title]="armor.isCarried ? 'Wird am Körper getragen - klicken, um zu verstauen' : 'Ist verstaut - klicken, um mitzunehmen'"
-        >
-          <i class="fa" [class.fa-male]="armor.isCarried" [class.fa-archive]="!armor.isCarried"></i>
-        </button>
-        <button (click)="removeArmorFromInventory(armor)">
-          <i class="fa fa-trash"></i>
-        </button>
-      </td>
-    </tr>
+    @for (armor of hero.armor; track armor) {
+      <tr class="">
+        <td class="inventoryItemName">{{ armor.name }}</td>
+        <td class="inventoryDamage">{{ armor.rs }}</td>
+        <td class="inventoryDamage">{{ armor.behinderung }}</td>
+        <td class="inventoryItemAmount">{{ armor.weight }}</td>
+        <td>
+          <button
+            class="carriedToggle"
+            [class.carried]="armor.isCarried"
+            [class.stashed]="!armor.isCarried"
+            (click)="toggleArmorCarried(armor)"
+            [title]="
+              armor.isCarried
+                ? 'Wird am Körper getragen - klicken, um zu verstauen'
+                : 'Ist verstaut - klicken, um mitzunehmen'
+            "
+          >
+            <i
+              class="fa"
+              [class.fa-male]="armor.isCarried"
+              [class.fa-archive]="!armor.isCarried"
+            ></i>
+          </button>
+          <button (click)="removeArmorFromInventory(armor)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    }
   </table>
   <hr />
   <h4 class="inventoryGroupTitle inventoryMiscTitle">Anderes</h4>
   <button class="addButton" (click)="addInventoryToInventory()">
     <i class="fa fa-plus-square"></i> Inventar hinzufügen
   </button>
-  <div class="addInventoryItem" *ngIf="showAddInventorySheet === true">
-    <confirmation-sheet
-      showExternalTemplate="true"
-      (confirm)="addInventory()"
-      (cancel)="cancelAddInventoryToInventory()"
-    >
-      <div class="addWeaponForm">
-        <div>Neues Ding</div>
-        <span>Name</span>
-        <input [(ngModel)]="newInventoryItem.name" />
-        <span>Menge</span>
-        <input [(ngModel)]="newInventoryItem.amount" />
-        <span>Gewicht je Stück (Unzen)</span>
-        <input [(ngModel)]="newInventoryItem.weight" />
-      </div>
-    </confirmation-sheet>
-  </div>
+  @if (showAddInventorySheet === true) {
+    <div class="addInventoryItem">
+      <confirmation-sheet
+        showExternalTemplate="true"
+        (confirm)="addInventory()"
+        (cancel)="cancelAddInventoryToInventory()"
+      >
+        <div class="addWeaponForm">
+          <div>Neues Ding</div>
+          <span>Name</span>
+          <input [(ngModel)]="newInventoryItem.name" />
+          <span>Menge</span>
+          <input [(ngModel)]="newInventoryItem.amount" />
+          <span>Gewicht je Stück (Unzen)</span>
+          <input [(ngModel)]="newInventoryItem.weight" />
+        </div>
+      </confirmation-sheet>
+    </div>
+  }
   <table>
     <tr>
       <th>Name</th>
@@ -189,38 +220,50 @@
       <th></th>
     </tr>
 
-    <tr *ngFor="let inventoryItem of hero.inventory">
-      <td class="inventoryItemName">{{ inventoryItem.name }}</td>
-      <td class="inventoryItemAmount">{{ inventoryItem.amount }}</td>
-      <td class="inventoryItemAmount">{{ inventoryItem.weight }}</td>
-      <td>
-        <button
-          class="carriedToggle"
-          [class.carried]="inventoryItem.isCarried"
-          [class.stashed]="!inventoryItem.isCarried"
-          (click)="toggleInventoryItemCarried(inventoryItem)"
-          [title]="inventoryItem.isCarried ? 'Wird am Körper getragen - klicken, um zu verstauen' : 'Ist verstaut - klicken, um mitzunehmen'"
-        >
-          <i class="fa" [class.fa-male]="inventoryItem.isCarried" [class.fa-archive]="!inventoryItem.isCarried"></i>
-        </button>
-        <button (click)="addToInventoryAmount(inventoryItem)">
-          <i class="fa fa-plus"></i>
-        </button>
-        <button
-          (click)="subtractFromInventoryAmount(inventoryItem)"
-          [class.disabled]="inventoryItem.amount < 1"
-        >
-          <i class="fa fa-minus"></i>
-        </button>
-        <button (click)="removeInventoryItemFromInventory(inventoryItem)">
-          <i class="fa fa-trash"></i>
-        </button>
-      </td>
-    </tr>
+    @for (inventoryItem of hero.inventory; track inventoryItem) {
+      <tr>
+        <td class="inventoryItemName">{{ inventoryItem.name }}</td>
+        <td class="inventoryItemAmount">{{ inventoryItem.amount }}</td>
+        <td class="inventoryItemAmount">{{ inventoryItem.weight }}</td>
+        <td>
+          <button
+            class="carriedToggle"
+            [class.carried]="inventoryItem.isCarried"
+            [class.stashed]="!inventoryItem.isCarried"
+            (click)="toggleInventoryItemCarried(inventoryItem)"
+            [title]="
+              inventoryItem.isCarried
+                ? 'Wird am Körper getragen - klicken, um zu verstauen'
+                : 'Ist verstaut - klicken, um mitzunehmen'
+            "
+          >
+            <i
+              class="fa"
+              [class.fa-male]="inventoryItem.isCarried"
+              [class.fa-archive]="!inventoryItem.isCarried"
+            ></i>
+          </button>
+          <button (click)="addToInventoryAmount(inventoryItem)">
+            <i class="fa fa-plus"></i>
+          </button>
+          <button
+            (click)="subtractFromInventoryAmount(inventoryItem)"
+            [class.disabled]="inventoryItem.amount < 1"
+          >
+            <i class="fa fa-minus"></i>
+          </button>
+          <button (click)="removeInventoryItemFromInventory(inventoryItem)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    }
   </table>
   <hr />
   <div class="row inventoryItem">
     <div class="inventoryItemName">Gesamtgewicht (inkl. Verstautem):</div>
-    <div class="inventoryItemAmount">{{ hero.totalInventoryWeightInStein }} Stein</div>
+    <div class="inventoryItemAmount">
+      {{ hero.totalInventoryWeightInStein }} Stein
+    </div>
   </div>
 </div>

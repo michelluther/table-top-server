@@ -1,11 +1,21 @@
 <div class="container">
   <div class="displaysContainer">
-    <life-display currentLife="{{ hero.currentLife }}" maxLife="{{ hero.life }}" (click)="focusLife()"
-      [ngClass]="lifeClass">
+    <life-display
+      currentLife="{{ hero.currentLife }}"
+      maxLife="{{ hero.life }}"
+      (click)="focusLife()"
+      [ngClass]="lifeClass"
+    >
     </life-display>
-    <magic-display *ngIf="hero.knowsMagic" currentMagicEnergy="{{ hero.currentMagicEnergy }}"
-      maxMagicEnergy="{{ hero.magicEnergy }}" (click)="focusMagic()" [ngClass]="magicClass">
-    </magic-display>
+    @if (hero.knowsMagic) {
+      <magic-display
+        currentMagicEnergy="{{ hero.currentMagicEnergy }}"
+        maxMagicEnergy="{{ hero.magicEnergy }}"
+        (click)="focusMagic()"
+        [ngClass]="magicClass"
+      >
+      </magic-display>
+    }
   </div>
   <div class="buttons" [class.transparent]="listMode">
     <button class="lifeChangerButton comic-shadow" (click)="updateValue(-5)">

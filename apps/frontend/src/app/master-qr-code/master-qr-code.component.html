@@ -2,11 +2,15 @@
   <h1>Beitreten</h1>
   <p>Diesen QR-Code mit dem Smartphone scannen, um die App zu öffnen:</p>
 
-  <div class="qrCodeImage" *ngIf="qrCodeDataUrl">
-    <img [src]="qrCodeDataUrl" alt="QR-Code zur Helden-App" />
-  </div>
+  @if (qrCodeDataUrl) {
+    <div class="qrCodeImage">
+      <img [src]="qrCodeDataUrl" alt="QR-Code zur Helden-App" />
+    </div>
+  }
 
-  <div class="errorMessage" *ngIf="errorMessage">{{ errorMessage }}</div>
+  @if (errorMessage) {
+    <div class="errorMessage">{{ errorMessage }}</div>
+  }
 
   <p class="playerUrl">{{ playerUrl }}</p>
 

@@ -1,5 +1,5 @@
 import { Component, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -22,7 +22,7 @@ const HERO_PAGE = /\/hero\/(\d+)(?:[/?#]|$)/;
 @Component({
   selector: 'rules-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './rules-panel.component.html',
   styleUrls: ['./rules-panel.component.css'],
 })
@@ -39,7 +39,7 @@ export class RulesPanelComponent implements OnDestroy {
 
   constructor(
     private readonly rulesService: RulesService,
-    private readonly router: Router
+    private readonly router: Router,
   ) {}
 
   /** Id of the hero whose page is open, or null on other pages. */
@@ -56,7 +56,7 @@ export class RulesPanelComponent implements OnDestroy {
       .map((part) =>
         part.startsWith('**') && part.endsWith('**') && part.length > 4
           ? { text: part.slice(2, -2), bold: true }
-          : { text: part, bold: false }
+          : { text: part, bold: false },
       );
   }
 
@@ -75,23 +75,25 @@ export class RulesPanelComponent implements OnDestroy {
     this.error = null;
     this.busy = true;
 
-    this.subscription = this.rulesService.ask(question, this.heroId ?? undefined).subscribe({
-      next: (event) => {
-        if (event.type === 'sources') {
-          this.sources = event.sources;
-          this.hero = event.hero ?? null;
-        }
-        if (event.type === 'token') this.answer += event.text;
-        if (event.type === 'error') this.error = event.message;
-      },
-      error: (error: Error) => {
-        this.error = error.message || 'Die Regelfrage ist fehlgeschlagen.';
-        this.busy = false;
-      },
-      complete: () => {
-        this.busy = false;
-      },
-    });
+    this.subscription = this.rulesService
+      .ask(question, this.heroId ?? undefined)
+      .subscribe({
+        next: (event) => {
+          if (event.type === 'sources') {
+            this.sources = event.sources;
+            this.hero = event.hero ?? null;
+          }
+          if (event.type === 'token') this.answer += event.text;
+          if (event.type === 'error') this.error = event.message;
+        },
+        error: (error: Error) => {
+          this.error = error.message || 'Die Regelfrage ist fehlgeschlagen.';
+          this.busy = false;
+        },
+        complete: () => {
+          this.busy = false;
+        },
+      });
   }
 
   ngOnDestroy(): void {
