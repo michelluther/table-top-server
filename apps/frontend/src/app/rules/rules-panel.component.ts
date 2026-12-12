@@ -1,8 +1,9 @@
 import { Component, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import type { RulesSourceDto } from '@dsa-monorepo/shared-types';
+import type { RulesHeroDto, RulesSourceDto } from '@dsa-monorepo/shared-types';
 import { RulesService } from './rules.service';
 
 interface AnswerSegment {
@@ -10,9 +11,13 @@ interface AnswerSegment {
   bold: boolean;
 }
 
+/** Hero pages: /player/hero/4, /master/hero/4, /player/hero/4/editStuff. */
+const HERO_PAGE = /\/hero\/(\d+)(?:[/?#]|$)/;
+
 /**
- * Rules panel: a button that opens a small panel where a player asks a
- * rules question and sees the answer stream in, with its sources.
+ * Rules panel: a tray where a player asks a rules question and sees the
+ * answer stream in, with its sources. Asked from a hero page, the answer uses
+ * that hero's values, and the panel shows which values were used.
  */
 @Component({
   selector: 'rules-panel',
@@ -26,12 +31,22 @@ export class RulesPanelComponent implements OnDestroy {
   question = '';
   answer = '';
   sources: RulesSourceDto[] = [];
+  hero: RulesHeroDto | null = null;
   error: string | null = null;
   busy = false;
 
   private subscription: Subscription | null = null;
 
-  constructor(private readonly rulesService: RulesService) {}
+  constructor(
+    private readonly rulesService: RulesService,
+    private readonly router: Router
+  ) {}
+
+  /** Id of the hero whose page is open, or null on other pages. */
+  get heroId(): number | null {
+    const match = this.router.url.match(HERO_PAGE);
+    return match ? Number(match[1]) : null;
+  }
 
   /** The answer split into plain and **bold** parts, rendered without innerHTML. */
   get answerSegments(): AnswerSegment[] {
@@ -56,13 +71,18 @@ export class RulesPanelComponent implements OnDestroy {
     this.subscription?.unsubscribe();
     this.answer = '';
     this.sources = [];
+    this.hero = null;
     this.error = null;
     this.busy = true;
 
-    this.subscription = this.rulesService.ask(question).subscribe({
+    this.subscription = this.rulesService.ask(question, this.heroId ?? undefined).subscribe({
       next: (event) => {
-        if (event.type === 'sources') this.sources = event.sources;
+        if (event.type === 'sources') {
+          this.sources = event.sources;
+          this.hero = event.hero ?? null;
+        }
         if (event.type === 'token') this.answer += event.text;
+        if (event.type === 'error') this.error = event.message;
       },
       error: (error: Error) => {
         this.error = error.message || 'Die Regelfrage ist fehlgeschlagen.';

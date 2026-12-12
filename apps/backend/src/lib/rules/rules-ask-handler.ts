@@ -6,9 +6,10 @@
  * Dependencies are passed in, so tests can run it with a fake LLM.
  */
 
-import type { RulesStreamEvent } from '@dsa-monorepo/shared-types';
+import type { RulesHeroDto, RulesStreamEvent } from '@dsa-monorepo/shared-types';
 import { rulesQuestionSchema } from '@dsa-monorepo/validation';
 import type { LlmClient } from './llm-client';
+import type { HeroContextLoader } from './hero-context';
 import type { RulesIndex } from './rules-index';
 import { buildRulesPrompt } from './rules-prompt';
 
@@ -16,12 +17,23 @@ export interface RulesAskDependencies {
   openIndex: () => RulesIndex;
   llm: LlmClient;
   topK: number;
+  loadHero: HeroContextLoader;
 }
 
 const encoder = new TextEncoder();
 
+function line(event: RulesStreamEvent): string {
+  return `${JSON.stringify(event)}\n`;
+}
+
 function encode(event: RulesStreamEvent): Uint8Array {
-  return encoder.encode(`${JSON.stringify(event)}\n`);
+  return encoder.encode(line(event));
+}
+
+function ndjson(body: ReadableStream<Uint8Array> | string): Response {
+  return new Response(body, {
+    headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
+  });
 }
 
 export function createRulesAskHandler(deps: RulesAskDependencies) {
@@ -33,7 +45,7 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
         { status: 400 }
       );
     }
-    const { question } = parsed.data;
+    const { question, heroId } = parsed.data;
 
     const index = deps.openIndex();
     let sections;
@@ -45,7 +57,22 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
       index.close();
     }
 
-    const messages = buildRulesPrompt(question, [...alwaysIncluded, ...sections]);
+    let hero: RulesHeroDto | null = null;
+    if (heroId !== undefined) {
+      const relevantText = [question, ...sections.map((s) => `${s.heading}\n${s.table ?? ''}\n${s.body}`)].join('\n');
+      hero = await deps.loadHero(heroId, relevantText);
+      if (!hero) {
+        return ndjson(
+          line({
+            type: 'error',
+            code: 'unknown_hero',
+            message: 'Diesen Helden gibt es nicht (mehr). Bitte die Heldenseite neu laden.',
+          })
+        );
+      }
+    }
+
+    const messages = buildRulesPrompt(question, [...alwaysIncluded, ...sections], hero ?? undefined);
 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
@@ -53,6 +80,7 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
           encode({
             type: 'sources',
             sources: sections.map(({ section, heading, page }) => ({ section, heading, page })),
+            ...(hero ? { hero } : {}),
           })
         );
         for await (const text of deps.llm.streamChat(messages)) {
@@ -63,8 +91,6 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
       },
     });
 
-    return new Response(stream, {
-      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
-    });
+    return ndjson(stream);
   };
 }

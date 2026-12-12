@@ -6,6 +6,7 @@
  * They contain no rule text, so they can live in the public repository.
  */
 
+import type { RulesHeroDto } from '@dsa-monorepo/shared-types';
 import type { ChatMessage } from './llm-client';
 import type { RulesSection } from './rules-index';
 
@@ -16,6 +17,7 @@ Du bekommst die Abschnitte der Regelreferenz, die zur Frage passen. Antworte aus
 Antworte auf Deutsch, knapp und spieltischtauglich:
 - Zuerst eine Kurzantwort in 1–3 Sätzen.
 - Wenn konkrete Werte genannt sind, rechne Schritt für Schritt und zeige den Rechenweg.
+- Wenn Werte des Helden mitgeschickt werden und die Frage sich auf ihn bezieht („ich“, „mein Held“), rechne mit diesen Werten. Fehlt ein Wert, den die Rechnung braucht, sag welcher.
 - Nenne als Quelle die Abschnittsnummer und die Seitenangabe des Basisregelwerks.
 - Kennzeichne Optionalregeln als optional und offene Fälle als Meisterentscheid (mit einem fairen Vorschlag).
 
@@ -27,13 +29,23 @@ function formatSection(s: RulesSection): string {
   return `### Abschnitt ${source}${table}\n${s.body}`;
 }
 
-export function buildRulesPrompt(question: string, sections: RulesSection[]): ChatMessage[] {
+function formatHero(hero: RulesHeroDto): string {
+  const lines = hero.values.map((v) => `- ${v.label}: ${v.value}`).join('\n');
+  return `Werte des Helden ${hero.name}:\n${lines}`;
+}
+
+export function buildRulesPrompt(
+  question: string,
+  sections: RulesSection[],
+  hero?: RulesHeroDto
+): ChatMessage[] {
   const context = sections.map(formatSection).join('\n\n');
+  const heroContext = hero ? `${formatHero(hero)}\n\n` : '';
   return [
     { role: 'system', content: SYSTEM_PROMPT },
     {
       role: 'user',
-      content: `Abschnitte der Regelreferenz:\n\n${context}\n\nFrage: ${question}`,
+      content: `Abschnitte der Regelreferenz:\n\n${context}\n\n${heroContext}Frage: ${question}`,
     },
   ];
 }

@@ -116,6 +116,25 @@ describe('RulesService', () => {
     expect(JSON.parse(init.body as string)).toEqual({ question: 'Kesselprobe' });
   });
 
+  it('sends the hero id along when asked from a hero page', async () => {
+    const bodies: unknown[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: RULES_FETCH,
+          useValue: (_url: string, init: RequestInit) => {
+            bodies.push(JSON.parse(init.body as string));
+            return Promise.resolve(ndjsonResponse([line({ type: 'done' })]));
+          },
+        },
+      ],
+    });
+
+    await lastValueFrom(TestBed.inject(RulesService).ask('Wie gut ist meine Attacke?', 4).pipe(toArray()));
+
+    expect(bodies).toEqual([{ question: 'Wie gut ist meine Attacke?', heroId: 4 }]);
+  });
+
   it('fails with the backend message when the question is rejected', async () => {
     const rejection = Response.json(
       { error: 'invalid_input', message: 'Bitte eine Frage mit 1 bis 500 Zeichen stellen.' },

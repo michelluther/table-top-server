@@ -9,6 +9,7 @@
 
     <form class="rules-form" (ngSubmit)="ask()">
       <label for="rules-question">Deine Frage zu den Regeln</label>
+      <p *ngIf="heroId !== null" class="rules-hint">Die Antwort rechnet mit den Werten des Helden dieser Seite.</p>
       <textarea id="rules-question" name="question" [(ngModel)]="question" maxlength="500" rows="3"
         placeholder="z. B. Was bewirkt ein Wuchtschlag?" (keydown.control.enter)="ask()"
         (keydown.meta.enter)="ask()"></textarea>
@@ -24,6 +25,16 @@
         <strong *ngIf="segment.bold">{{ segment.text }}</strong>
         <ng-container *ngIf="!segment.bold">{{ segment.text }}</ng-container>
       </ng-container>
+    </div>
+
+    <div *ngIf="hero" class="rules-hero">
+      <h3>Verwendete Werte von {{ hero.name }}</h3>
+      <dl>
+        <ng-container *ngFor="let value of hero.values">
+          <dt>{{ value.label }}</dt>
+          <dd>{{ value.value }}</dd>
+        </ng-container>
+      </dl>
     </div>
 
     <div *ngIf="sources.length" class="rules-sources">

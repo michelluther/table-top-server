@@ -58,6 +58,9 @@ export type {
 // ==========================================
 
 export type {
+  RulesErrorCode,
+  RulesHeroDto,
+  RulesHeroValueDto,
   RulesQuestionDto,
   RulesSourceDto,
   RulesStreamEvent,

@@ -115,3 +115,35 @@
 .rules-sources .page {
   color: #6b5a44;
 }
+
+.rules-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6b5a44;
+}
+
+.rules-hero {
+  margin-top: 0.75rem;
+  border-top: 1px solid #d9c9a8;
+  font-size: 0.85rem;
+}
+
+.rules-hero h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.rules-hero dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.5rem;
+  margin: 0;
+}
+
+.rules-hero dt {
+  font-weight: 600;
+}
+
+.rules-hero dd {
+  margin: 0;
+}

@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
+import { prisma } from '@/lib/prisma';
+import { createHeroContextLoader } from '@/lib/rules/hero-context';
 import { createOllamaClient } from '@/lib/rules/ollama-client';
 import { getRulesConfig } from '@/lib/rules/rules-config';
 import { openRulesIndex } from '@/lib/rules/rules-index';
@@ -20,6 +22,7 @@ const handleRulesAsk = createRulesAskHandler({
   openIndex: () => openRulesIndex(config.indexPath),
   llm: createOllamaClient({ baseUrl: config.ollamaBaseUrl, model: config.model }),
   topK: config.topK,
+  loadHero: createHeroContextLoader(prisma),
 });
 
 export const POST = withAuth(async (request: NextRequest) => {
