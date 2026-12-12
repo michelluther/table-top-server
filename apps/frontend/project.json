@@ -56,7 +56,8 @@
       },
       "defaultConfiguration": "development",
       "options": {
-        "buildTarget": "frontend:build"
+        "buildTarget": "frontend:build",
+        "host": "0.0.0.0"
       }
     },
     "extract-i18n": {
