@@ -42,7 +42,7 @@
     "tailwindcss": "^4.2.2",
     "tailwindcss-animate": "^1.0.7",
     "zod": "^4.6.7",
-    "zone.js": "^0.15.1"
+    "zone.js": "^0.16.3"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^21.2.33",
