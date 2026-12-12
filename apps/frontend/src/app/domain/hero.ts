@@ -351,7 +351,15 @@ export class Hero implements Combatant {
 
   // Item weights are stored in Unzen (1 Stein = 40 Unzen).
   get carriedWeightInStein(): number {
-    return Math.round((this.carriedWeight / 40) * 100) / 100;
+    return Hero.unzenToStein(this.carriedWeight);
+  }
+
+  get totalInventoryWeightInStein(): number {
+    return Hero.unzenToStein(this.totalInventoryWeight);
+  }
+
+  private static unzenToStein(unzen: number): number {
+    return Math.round((unzen / 40) * 100) / 100;
   }
 
   // House rule: a hero can carry up to KK Stein.
