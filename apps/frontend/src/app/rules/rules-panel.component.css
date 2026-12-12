@@ -1,0 +1,117 @@
+/* Side tray on the right edge of every page: closed, only the handle shows. */
+.rules-tray {
+  --tray-width: min(26rem, 88vw);
+
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  width: var(--tray-width);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  font-size: 1rem;
+}
+
+.rules-tray.open {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules-tray {
+    transition: none;
+  }
+}
+
+/* Vertical tab sticking out of the tray's left edge. */
+.rules-handle {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  padding: 1rem 0.5rem;
+  border: none;
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: #5b3a1e;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.rules-panel {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1rem;
+  background: #fffaf0;
+  color: #2b1d10;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.35);
+}
+
+.rules-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.rules-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rules-form label {
+  font-weight: 600;
+}
+
+.rules-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.rules-form button {
+  align-self: flex-end;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+
+.rules-error {
+  margin: 0.75rem 0 0;
+  color: #a1260d;
+}
+
+.rules-answer {
+  margin-top: 0.75rem;
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.rules-sources {
+  margin-top: 0.75rem;
+  border-top: 1px solid #d9c9a8;
+  font-size: 0.85rem;
+}
+
+.rules-sources h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.rules-sources ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.rules-sources .section {
+  font-weight: 600;
+}
+
+.rules-sources .page {
+  color: #6b5a44;
+}

@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AdminTimerComponent } from './admin-timer.component';
 
@@ -6,7 +6,7 @@ describe('AdminTimerComponent', () => {
   let component: AdminTimerComponent;
   let fixture: ComponentFixture<AdminTimerComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ AdminTimerComponent ]
     })

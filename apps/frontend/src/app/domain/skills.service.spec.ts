@@ -1,15 +1,15 @@
 import { TestBed, inject } from '@angular/core/testing';
 
-import { SkillsService } from './skills.service';
+import { SkillService } from './skills.service';
 
-describe('SkillsService', () => {
+describe('SkillService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [SkillsService]
+      providers: [SkillService]
     });
   });
 
-  it('should ...', inject([SkillsService], (service: SkillsService) => {
+  it('should ...', inject([SkillService], (service: SkillService) => {
     expect(service).toBeTruthy();
   }));
 });

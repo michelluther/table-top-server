@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ExperienceDisplayComponent } from './experience-display.component';
 
@@ -6,7 +6,7 @@ describe('ExperienceDisplayComponent', () => {
   let component: ExperienceDisplayComponent;
   let fixture: ComponentFixture<ExperienceDisplayComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ ExperienceDisplayComponent ]
     })

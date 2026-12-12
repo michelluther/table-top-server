@@ -2,8 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc/apps/frontend-spec",
-    "module": "commonjs",
-    "target": "es5",
+    "module": "es2015",
     "baseUrl": "src",
     "types": [
       "jasmine",

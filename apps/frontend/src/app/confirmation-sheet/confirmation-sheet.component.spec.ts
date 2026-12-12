@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ConfirmationSheetComponent } from './confirmation-sheet.component';
 
@@ -6,7 +6,7 @@ describe('ConfirmationSheetComponent', () => {
   let component: ConfirmationSheetComponent;
   let fixture: ComponentFixture<ConfirmationSheetComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ ConfirmationSheetComponent ]
     })
