@@ -1,0 +1,67 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    # npm workspaces: the root manifest and lockfile cover apps/* and packages/*
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build(deps)
+    ignore:
+      # Major upgrades of Angular and Nx need their migrations
+      # (`ng update` / `nx migrate`), so they are done by hand.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@schematics/angular'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'nx'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@nx/*'
+        update-types: ['version-update:semver-major']
+    groups:
+      # All security fixes in one PR instead of one PR per package
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+      angular:
+        patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - '@schematics/angular'
+      nx:
+        patterns:
+          - 'nx'
+          - '@nx/*'
+      next-auth:
+        patterns:
+          - 'next'
+          - 'next-auth'
+          - '@auth/*'
+          - '@next/*'
+          - 'eslint-config-next'
+      prisma:
+        patterns:
+          - 'prisma'
+          - '@prisma/*'
+      production:
+        dependency-type: production
+        update-types: ['minor', 'patch']
+      development:
+        dependency-type: development
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
