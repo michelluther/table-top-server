@@ -101,13 +101,6 @@
       ".": "^4.1.12",
       "vite": "^8.4.2"
     },
-    "axios": "^1.22.0",
-    "nx": {
-      "follow-redirects": "^1.16.3",
-      "brace-expansion": "^5.1.4",
-      "smol-toml": "^1.9.1"
-    },
-    "smol-toml": "^1.9.1",
     "effect": "^3.22.6",
     "@angular-devkit/build-angular": {
       "http-proxy-middleware": "^3.0.11"
