@@ -21,7 +21,7 @@
     "@angular/material": "^21.2.14",
     "@angular/platform-browser": "^21.2.27",
     "@angular/platform-browser-dynamic": "^21.2.27",
-    "@angular/pwa": "^21.2.33",
+    "@angular/pwa": "^22.3.1",
     "@angular/router": "^21.2.27",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
@@ -47,7 +47,7 @@
   "devDependencies": {
     "@angular-devkit/build-angular": "^21.2.33",
     "@angular-devkit/core": "^21.2.33",
-    "@angular/cli": "^21.2.33",
+    "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^21.2.27",
     "@eslint/js": "^9.8.0",
     "@next/eslint-plugin-next": "^16.5.1",
