@@ -1,21 +1,25 @@
-import { Component, OnInit, Input } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActualSpell } from '../domain/actualSpell';
 import { SpellService } from '../domain/spells.service';
 
 @Component({
-    selector: 'spell-card',
-    templateUrl: './spell-card.component.html',
-    styleUrls: ['./../talent-card/talent-card.component.css'],
-    standalone: false
+  selector: 'spell-card',
+  templateUrl: './spell-card.component.html',
+  styleUrls: ['./../talent-card/talent-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SpellCard implements OnInit {
-
   spellProperty: ActualSpell;
 
-  constructor(private spellService: SpellService) { }
+  constructor(private spellService: SpellService) {}
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   @Input()
   get spell() {
@@ -24,5 +28,4 @@ export class SpellCard implements OnInit {
   set spell(spell) {
     this.spellProperty = spell;
   }
-
 }

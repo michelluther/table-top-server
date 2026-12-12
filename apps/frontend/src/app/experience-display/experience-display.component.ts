@@ -1,16 +1,22 @@
-import { Component, Input, OnInit } from "@angular/core";
-import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { Hero } from "app/domain/hero";
+import {
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { Hero } from 'app/domain/hero';
 import {
   ConfirmationData,
   ExperienceAdditionComponent,
-} from "app/experience-addition/experience-addition.component";
-import { HeroLifeService } from "app/hero-controls/hero-life.service";
+} from 'app/experience-addition/experience-addition.component';
+import { HeroLifeService } from 'app/hero-controls/hero-life.service';
 
 @Component({
-  selector: "experience-display",
-  templateUrl: "./experience-display.component.html",
-  styleUrls: ["./experience-display.component.css"],
+  selector: 'experience-display',
+  templateUrl: './experience-display.component.html',
+  styleUrls: ['./experience-display.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ExperienceDisplayComponent implements OnInit {
@@ -47,7 +53,7 @@ export class ExperienceDisplayComponent implements OnInit {
 
   addExperiencePoints(additionalPoints): void {
     this.lifeService.sendUpate({
-      type: "addExperiencePoints",
+      type: 'addExperiencePoints',
       heroId: this.hero.id,
       additionalPoints: additionalPoints,
     });

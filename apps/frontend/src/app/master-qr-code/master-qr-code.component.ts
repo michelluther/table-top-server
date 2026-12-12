@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import * as QRCode from 'qrcode';
 
 @Component({
-    selector: 'app-master-qr-code',
-    templateUrl: './master-qr-code.component.html',
-    styleUrls: ['./master-qr-code.component.css'],
-    standalone: false
+  selector: 'app-master-qr-code',
+  templateUrl: './master-qr-code.component.html',
+  styleUrls: ['./master-qr-code.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class MasterQrCodeComponent implements OnInit {
-
   public playerUrl: string;
   public qrCodeDataUrl: string = null;
   public errorMessage: string = null;
@@ -17,7 +17,7 @@ export class MasterQrCodeComponent implements OnInit {
   ngOnInit() {
     this.playerUrl = `${document.baseURI.replace(/\/$/, '')}/player/heroes`;
     QRCode.toDataURL(this.playerUrl, { width: 320, margin: 2 })
-      .then(dataUrl => {
+      .then((dataUrl) => {
         this.qrCodeDataUrl = dataUrl;
       })
       .catch(() => {
@@ -49,7 +49,8 @@ export class MasterQrCodeComponent implements OnInit {
 
   private onCopied(): void {
     this.copied = true;
-    setTimeout(() => { this.copied = false; }, 2000);
+    setTimeout(() => {
+      this.copied = false;
+    }, 2000);
   }
-
 }
