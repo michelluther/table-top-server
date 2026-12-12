@@ -3,23 +3,11 @@
   "compilerOptions": {
     "outDir": "../../dist/out-tsc/apps/frontend-spec",
     "module": "es2015",
-    "baseUrl": "src",
-    "paths": {
-      "@dsa-monorepo/shared-types": ["../../../packages/shared-types/src/index.ts"],
-      "@dsa-monorepo/validation": ["../../../packages/validation/src/index.ts"],
-      "@dsa-monorepo/constants": ["../../../packages/constants/src/index.ts"]
-    },
-    "types": [
-      "jasmine",
-      "node"
-    ]
+    "types": ["jasmine", "node"]
   },
-  "files": [
-    "src/test.ts",
-    "src/polyfills.ts"
-  ],
-  "include": [
-    "src/**/*.spec.ts",
-    "src/**/*.d.ts"
-  ]
+  "files": ["src/test.ts", "src/polyfills.ts"],
+  "include": ["src/**/*.spec.ts", "src/**/*.d.ts"],
+  "angularCompilerOptions": {
+    "strictTemplates": false
+  }
 }
