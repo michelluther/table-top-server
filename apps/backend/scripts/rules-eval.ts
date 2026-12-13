@@ -44,6 +44,8 @@ async function main() {
         baseUrl: config.ollamaBaseUrl,
         model: config.model,
         reasoningEffort: config.reasoningEffort,
+        temperature: config.temperature,
+        presencePenalty: config.presencePenalty,
       }),
       topK: config.topK,
       loadHero: createHeroContextLoader(prisma),
@@ -52,7 +54,7 @@ async function main() {
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const resultsPath = path.join(dir, `results-${mode}-${stamp}.json`);
-  const settings = { mode, model: config.model, reasoningEffort: config.reasoningEffort, topK: config.topK };
+  const settings = { mode, model: config.model, reasoningEffort: config.reasoningEffort, topK: config.topK, temperature: config.temperature, presencePenalty: config.presencePenalty };
   fs.writeFileSync(resultsPath, JSON.stringify({ settings, ...report }, null, 2));
 
   // Console output: numbers and section numbers only.

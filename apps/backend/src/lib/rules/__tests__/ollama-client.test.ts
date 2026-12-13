@@ -27,6 +27,8 @@ function sseResponse(text: string, chunkSize: number): Response {
   return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
 }
 
+const config = { baseUrl: 'http://ollama', model: 'qwen', reasoningEffort: 'low' as const, temperature: 1, presencePenalty: 1.5 };
+
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   const items: T[] = [];
   for await (const item of iterable) items.push(item);
@@ -40,7 +42,7 @@ describe('Ollama client', () => {
 
   it('yields the reasoning and the answer as separate kinds of chunks, in stream order', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => sseResponse(recorded, 97)));
-    const client = createOllamaClient({ baseUrl: 'http://ollama', model: 'm', reasoningEffort: 'low' });
+    const client = createOllamaClient(config);
 
     const chunks = await collect(client.streamChat([{ role: 'user', content: 'Was ist 17+25?' }]));
 
@@ -56,7 +58,7 @@ describe('Ollama client', () => {
   it('asks the model with the configured reasoning effort', async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse('data: [DONE]\n\n', 64));
     vi.stubGlobal('fetch', fetchMock);
-    const client = createOllamaClient({ baseUrl: 'http://ollama', model: 'qwen', reasoningEffort: 'low' });
+    const client = createOllamaClient(config);
 
     await collect(client.streamChat([{ role: 'user', content: 'Frage' }]));
 
@@ -68,5 +70,20 @@ describe('Ollama client', () => {
       reasoning_effort: 'low',
       messages: [{ role: 'user', content: 'Frage' }],
     });
+  });
+
+  it('asks the model with the configured sampling instead of the model defaults', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse('data: [DONE]\n\n', 64));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createOllamaClient({
+      ...config,
+      temperature: 0.2,
+      presencePenalty: 0,
+    });
+
+    await collect(client.streamChat([{ role: 'user', content: 'Frage' }]));
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body as string)).toMatchObject({ temperature: 0.2, presence_penalty: 0 });
   });
 });

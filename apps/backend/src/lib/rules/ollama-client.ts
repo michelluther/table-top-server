@@ -5,6 +5,8 @@
  * "data: [DONE]"). A reasoning model sends its thinking in `delta.reasoning`
  * and the answer in `delta.content`; both are yielded, marked by kind.
  * reasoning_effort "none" turns thinking off, so answers start right away.
+ * Sampling is always sent: the model's own defaults are tuned for chat
+ * (high temperature, penalty on repeated tokens), which hurts calculations.
  */
 
 import type { ChatMessage, LlmChunk, LlmClient } from './llm-client';
@@ -16,6 +18,8 @@ export interface OllamaClientConfig {
   baseUrl: string;
   model: string;
   reasoningEffort: ReasoningEffort;
+  temperature: number;
+  presencePenalty: number;
 }
 
 export function createOllamaClient(config: OllamaClientConfig): LlmClient {
@@ -29,6 +33,8 @@ export function createOllamaClient(config: OllamaClientConfig): LlmClient {
           messages,
           stream: true,
           reasoning_effort: config.reasoningEffort,
+          temperature: config.temperature,
+          presence_penalty: config.presencePenalty,
         }),
       });
       if (!response.ok || !response.body) {

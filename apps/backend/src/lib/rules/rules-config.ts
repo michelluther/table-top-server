@@ -8,6 +8,9 @@
  * - OLLAMA_BASE_URL: default http://127.0.0.1:11434
  * - RULES_MODEL: default qwen3.6:35b-a3b
  * - RULES_TOP_K: number of retrieved sections, default 6
+ * - RULES_TEMPERATURE: sampling temperature, default 0.2 (rules answers should
+ *   not vary from one ask to the next)
+ * - RULES_PRESENCE_PENALTY: default 0 (calculations repeat numbers on purpose)
  */
 
 import fs from 'fs';
@@ -35,6 +38,8 @@ export interface RulesConfig {
   /** How much the model may think before answering (RULES_REASONING). */
   reasoningEffort: ReasoningEffort;
   topK: number;
+  temperature: number;
+  presencePenalty: number;
 }
 
 export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfig {
@@ -48,5 +53,7 @@ export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfi
     model: env.RULES_MODEL ?? 'qwen3.6:35b-a3b',
     reasoningEffort: REASONING_EFFORTS.find((e) => e === env.RULES_REASONING) ?? 'none',
     topK: Number(env.RULES_TOP_K ?? 6),
+    temperature: Number(env.RULES_TEMPERATURE ?? 0.2),
+    presencePenalty: Number(env.RULES_PRESENCE_PENALTY ?? 0),
   };
 }

@@ -28,7 +28,7 @@ const dir = process.env.RULES_EVAL_DIR ?? path.join(path.dirname(config.indexPat
 const gradesPath = path.join(dir, 'grades.json');
 
 interface ResultFile {
-  settings: { model: string; reasoningEffort: string; topK: number };
+  settings: { model: string; reasoningEffort: string; topK: number | string; temperature?: number };
   results: RulesEvaluationResult[];
 }
 
@@ -42,9 +42,10 @@ function loadRuns(): RulesReviewRunData[] {
       // results-full-2026-12-12T13-59-12-779Z.json -> 2026-12-12 13:59 UTC
       const [date, time] = id.slice('results-full-'.length).split('T');
       const when = `${date} ${time.slice(0, 5).replace('-', ':')} UTC`;
+      const sampling = settings.temperature == null ? '' : ` · Temperatur ${settings.temperature}`;
       return {
         id,
-        label: `${settings.model} · Nachdenken ${settings.reasoningEffort} · top-k ${settings.topK} · ${when}`,
+        label: `${settings.model} · Nachdenken ${settings.reasoningEffort} · top-k ${settings.topK}${sampling} · ${when}`,
         questionCount: results.length,
         results,
       };
