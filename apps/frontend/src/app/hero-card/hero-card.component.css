@@ -79,3 +79,8 @@ div.label {
 .actionsContainer {
   overflow: visible;
 }
+.beNote {
+  font-size: 0.75em;
+  font-weight: 400;
+  margin-left: 2px;
+}

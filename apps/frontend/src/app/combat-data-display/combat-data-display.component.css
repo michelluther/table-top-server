@@ -61,3 +61,9 @@
   padding: 0 0.5rem;
   line-height: 1.2;
 }
+
+.beNote {
+  font-size: 0.75em;
+  font-weight: 400;
+  margin-left: 2px;
+}

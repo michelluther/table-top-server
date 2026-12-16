@@ -339,6 +339,24 @@ export class Hero implements Combatant {
     return this.encumbranceOf(skill) ?? 0
   }
 
+  /** What the eBE of a melee skill takes off its AT and its PA. */
+  meleeEncumbranceOf(skill: Skill): { attack: number; parade: number } {
+    return splitMeleeEncumbrance(this.weaponEncumbrance(skill))
+  }
+
+  /** BE deductions already contained in currentAttack/currentParade/currentLongRangeValue. */
+  get currentAttackEncumbrance(): number {
+    return this.currentWeaponSkillIsMelee() ? this.meleeEncumbranceOf(this._currentWeapon.skill).attack : 0
+  }
+
+  get currentParadeEncumbrance(): number {
+    return this.currentWeaponSkillIsMelee() ? this.meleeEncumbranceOf(this._currentWeapon.skill).parade : 0
+  }
+
+  get currentLongRangeEncumbrance(): number {
+    return this.currentWeaponSkillIsLongRange() ? this.weaponEncumbrance(this._currentWeapon.skill) : 0
+  }
+
   /** INI basis less the full BE (not eBE), as rolled at the start of a fight. */
   get initiativeAfterBehinderung(): number {
     return this.initiative - this.behinderung
@@ -599,7 +617,7 @@ export class Hero implements Combatant {
   getAttackOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
     const share = skillDistribution ? skillDistribution.attack : 0
-    return this.attack_basis + share - splitMeleeEncumbrance(this.weaponEncumbrance(weaponSkill)).attack
+    return this.attack_basis + share - this.meleeEncumbranceOf(weaponSkill).attack
   }
 
   get availablePoints(): number {
@@ -610,7 +628,7 @@ export class Hero implements Combatant {
   getParadeOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
     const share = skillDistribution ? skillDistribution.parade : 0
-    return this.parade_basis + share - splitMeleeEncumbrance(this.weaponEncumbrance(weaponSkill)).parade
+    return this.parade_basis + share - this.meleeEncumbranceOf(weaponSkill).parade
   }
 
   get fightTexts(): string[]{
