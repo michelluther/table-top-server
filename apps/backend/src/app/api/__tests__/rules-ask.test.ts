@@ -290,7 +290,139 @@ describe('POST /api/rules/ask with a hero', () => {
     expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Rüstung: RS 3, BE 2 (Lederzeug)');
   });
 
-  it('lists the talents the question or the found sections are about, with value and probe', async () => {
+  async function wearArmour(behinderung: number) {
+    const prisma = getTestPrisma();
+    const armour = await prisma.dsa_starter_armor.create({
+      data: { name: 'Lederzeug', ruestungs_schutz: 3, behinderung },
+    });
+    await prisma.dsa_starter_characterhasarmor.create({
+      data: { character_id: heroId, armor_id: armour.id, isEquipped: true, isCarried: true },
+    });
+  }
+
+  async function giveSkill(
+    typeId: number,
+    name: string,
+    value: number,
+    encumbrance: { be_mode: string; be_factor?: number; be_offset?: number; be_note?: string | null }
+  ) {
+    const prisma = getTestPrisma();
+    const group = await prisma.dsa_starter_skillgroup.upsert({
+      where: { id: 900 },
+      update: {},
+      create: { id: 900, name: 'D', cost_per_increase: 4, title: 'Spalte D' },
+    });
+    await prisma.dsa_starter_skilltype.upsert({
+      where: { id: typeId },
+      update: {},
+      create: { id: typeId, name: `Typ ${typeId}`, skill_group_id: group.id },
+    });
+    const combat = typeId === 1 || typeId === 8;
+    const skill = await prisma.dsa_starter_skill.create({
+      data: {
+        name,
+        type_id: typeId,
+        // Combat techniques have no probe attributes in the character data.
+        dice1: combat ? '' : 'MU',
+        dice2: combat ? '' : 'GE',
+        dice3: combat ? '' : 'KK',
+        basis: false,
+        weaponSkill: combat,
+        ...encumbrance,
+      },
+    });
+    await prisma.dsa_starter_actualskill.create({ data: { character_id: heroId, skill_id: skill.id, value } });
+  }
+
+  async function heroValuesFor(question: string) {
+    const llm = createFakeLlm(['Ok.']);
+    const events = await readEvents(await handlerWith(llm)(ask({ question, heroId })));
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    return { values: hero?.values ?? [], prompt: llm.calls[0].map((m) => m.content).join('\n') };
+  }
+
+  it("counts the hero's BE adjustment into the BE, next to the armour's", async () => {
+    await wearArmour(2);
+    await getTestPrisma().dsa_starter_character.update({ where: { id: heroId }, data: { behinderung_modifier: 1 } });
+
+    const { values } = await heroValuesFor('Wie stark behindert mich meine Rüstung?');
+
+    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 3 (Lederzeug; Rüstung BE 2, Anpassung +1)' });
+  });
+
+  it("gives a talent's effective value after its eBE, so the model need not apply the BE itself", async () => {
+    await wearArmour(2);
+    // eBE = BE × 2 = 4
+    await giveSkill(2, 'Klettern', 7, { be_mode: 'formula', be_factor: 2, be_offset: 0 });
+    // eBE = max(0, BE − 3) = 0: no note
+    await giveSkill(2, 'Reiten', 5, { be_mode: 'formula', be_factor: 1, be_offset: -3 });
+
+    const { values, prompt } = await heroValuesFor('Wie gut klettere ich?');
+
+    const talents = 'Klettern 7 (MU/GE/KK) – eBE 4, effektiver TaW 3, Reiten 5 (MU/GE/KK)';
+    expect(values).toContainEqual({ label: 'Talente', value: talents });
+    expect(prompt).toContain(`Talente: ${talents}`);
+  });
+
+  it('says how a negative effective TaW lowers each attribute of the probe', async () => {
+    await wearArmour(3);
+    // eBE = BE × 2 = 6, TaW 2 → effective −4
+    await giveSkill(2, 'Gaukeleien', 2, { be_mode: 'formula', be_factor: 2, be_offset: 0 });
+
+    const { values } = await heroValuesFor('Kann ich jonglieren?');
+
+    expect(values).toContainEqual({
+      label: 'Talente',
+      value: 'Gaukeleien 2 (MU/GE/KK) – eBE 6, effektiver TaW −4 (jede Eigenschaft der Probe zählt 4 niedriger)',
+    });
+  });
+
+  it("takes a combat technique's eBE off AT and PA (melee) or FK (ranged) instead of the TaW", async () => {
+    await wearArmour(5);
+    // eBE = BE − 2 = 3 → AT −1, PA −2 (the odd point comes off the PA)
+    await giveSkill(1, 'Schwerter', 10, { be_mode: 'formula', be_factor: 1, be_offset: -2 });
+    // eBE = BE − 3 = 2, all off the FK
+    await giveSkill(8, 'Bogen', 8, { be_mode: 'formula', be_factor: 1, be_offset: -3 });
+
+    const { values } = await heroValuesFor('Wie gut kämpfe ich in Rüstung?');
+
+    expect(values).toContainEqual({
+      label: 'Talente',
+      value: 'Bogen 8 – eBE 2, FK −2, Schwerter 10 – eBE 3, AT −1, PA −2',
+    });
+  });
+
+  it('says the master decides for talents hindered by situation, and when a formula only sometimes applies', async () => {
+    await wearArmour(2);
+    await giveSkill(2, 'Sinnenschärfe', 6, { be_mode: 'situational' });
+    await giveSkill(2, 'Fesseln/Entfesseln', 4, {
+      be_mode: 'formula',
+      be_factor: 1,
+      be_offset: 0,
+      be_note: 'beim Entfesseln',
+    });
+
+    const { values } = await heroValuesFor('Was behindert mich?');
+
+    expect(values).toContainEqual({
+      label: 'Talente',
+      value:
+        'Fesseln/Entfesseln 4 (MU/GE/KK) – eBE 2 nur beim Entfesseln, Sinnenschärfe 6 (MU/GE/KK) – eBE je nach Situation (Meisterentscheid)',
+    });
+  });
+
+  it('gives the initiative base after the BE when the hero is hindered', async () => {
+    await wearArmour(2);
+
+    const { values } = await heroValuesFor('Wie hoch ist meine Initiative?');
+
+    expect(values).toContainEqual({
+      label: 'Basiswerte',
+      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 2: 8), FK-Basis 8, MR 7',
+    });
+  });
+
+  it("lists all the hero's talents with value and probe, whatever the question is about", async () => {
     const prisma = getTestPrisma();
     const group = await prisma.dsa_starter_skillgroup.create({
       data: { name: 'B', cost_per_increase: 2, title: 'Spalte B' },
@@ -325,12 +457,12 @@ describe('POST /api/rules/ask with a hero', () => {
     );
 
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
-    expect(hero?.values).toContainEqual({ label: 'Talente', value: 'Laternenkunde 5 (KL/IN/FF)' });
-    expect(JSON.stringify(hero)).not.toContain('Seilkunde');
-    expect(llm.calls[0].map((m) => m.content).join('\n')).not.toContain('Seilkunde');
+    const talents = { label: 'Talente', value: 'Laternenkunde 5 (KL/IN/FF), Seilkunde 9 (KL/IN/FF)' };
+    expect(hero?.values).toContainEqual(talents);
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain(`Talente: ${talents.value}`);
   });
 
-  it("adds a magic user's astral energy and the spells the question is about", async () => {
+  it("adds a magic user's astral energy and all their spells", async () => {
     const prisma = getTestPrisma();
     const mageType = await prisma.dsa_starter_herotype.findFirstOrThrow({ where: { knowsMagic: true } });
     // AE basis (MU 12 + IN 13 + CH 10) / 2 = 17.5 -> 18, +12 modifier = 30; 5 spent
@@ -370,7 +502,6 @@ describe('POST /api/rules/ask with a hero', () => {
 
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
     expect(hero?.values).toContainEqual({ label: 'Astralenergie', value: '25 von 30' });
-    expect(hero?.values).toContainEqual({ label: 'Zauber', value: 'Laternenglanz 7 (KL/IN/CH)' });
-    expect(JSON.stringify(hero)).not.toContain('Nebelwand');
+    expect(hero?.values).toContainEqual({ label: 'Zauber', value: 'Laternenglanz 7 (KL/IN/CH), Nebelwand 3 (KL/IN/CH)' });
   });
 });
