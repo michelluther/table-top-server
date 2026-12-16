@@ -1,35 +1,39 @@
-import { Component, Input, OnInit, Output, EventEmitter, ViewChild } from '@angular/core';
-
+import {
+  Component,
+  Input,
+  OnInit,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
-    selector: 'confirmation-sheet',
-    templateUrl: './confirmation-sheet.component.html',
-    styleUrls: ['./confirmation-sheet.component.css'],
-    standalone: false
+  selector: 'confirmation-sheet',
+  templateUrl: './confirmation-sheet.component.html',
+  styleUrls: ['./confirmation-sheet.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class ConfirmationSheetComponent implements OnInit {
-
   @Input()
-  public confirmationText: string
+  public confirmationText: string;
   @Input()
-  public showExternalTemplate = false
+  public showExternalTemplate = false;
   @Output()
-  confirm = new EventEmitter()
+  confirm = new EventEmitter();
   @Output()
-  cancel = new EventEmitter()
+  cancel = new EventEmitter();
 
+  constructor() {}
 
-  constructor() { }
-
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   public raiseConfirm(): void {
-    this.confirm.emit()
+    this.confirm.emit();
   }
 
   public raiseCancel(): void {
-    this.cancel.emit()
+    this.cancel.emit();
   }
-
 }

@@ -1,22 +1,30 @@
 /**
  * LLM client backed by a local Ollama, via its OpenAI-compatible chat endpoint.
  *
- * Streams the answer as server-sent events ("data: {...}" lines, ending with
- * "data: [DONE]") and yields the text of each delta. Thinking is turned off
- * with reasoning_effort "none" so answers start right away.
+ * Streams the output as server-sent events ("data: {...}" lines, ending with
+ * "data: [DONE]"). A reasoning model sends its thinking in `delta.reasoning`
+ * and the answer in `delta.content`; both are yielded, marked by kind.
+ * reasoning_effort "none" turns thinking off, so answers start right away.
+ * Sampling is always sent: the model's own defaults are tuned for chat
+ * (high temperature, penalty on repeated tokens), which hurts calculations.
  */
 
-import type { ChatMessage, LlmClient } from './llm-client';
+import type { ChatMessage, LlmChunk, LlmClient } from './llm-client';
+
+export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high';
 
 export interface OllamaClientConfig {
   /** e.g. http://127.0.0.1:11434 */
   baseUrl: string;
   model: string;
+  reasoningEffort: ReasoningEffort;
+  temperature: number;
+  presencePenalty: number;
 }
 
 export function createOllamaClient(config: OllamaClientConfig): LlmClient {
   return {
-    async *streamChat(messages: ChatMessage[]) {
+    async *streamChat(messages: ChatMessage[]): AsyncIterable<LlmChunk> {
       const response = await fetch(`${config.baseUrl}/v1/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -24,7 +32,9 @@ export function createOllamaClient(config: OllamaClientConfig): LlmClient {
           model: config.model,
           messages,
           stream: true,
-          reasoning_effort: 'none',
+          reasoning_effort: config.reasoningEffort,
+          temperature: config.temperature,
+          presence_penalty: config.presencePenalty,
         }),
       });
       if (!response.ok || !response.body) {
@@ -41,8 +51,9 @@ export function createOllamaClient(config: OllamaClientConfig): LlmClient {
           if (!line.startsWith('data: ')) continue;
           const data = line.slice('data: '.length).trim();
           if (data === '[DONE]') return;
-          const text = JSON.parse(data).choices?.[0]?.delta?.content;
-          if (text) yield text as string;
+          const delta = JSON.parse(data).choices?.[0]?.delta ?? {};
+          if (delta.reasoning) yield { kind: 'reasoning', text: delta.reasoning as string };
+          if (delta.content) yield { kind: 'answer', text: delta.content as string };
         }
       }
     },

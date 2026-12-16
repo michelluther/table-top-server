@@ -37,11 +37,13 @@ export type RulesErrorCode = 'unknown_hero';
 
 /**
  * Events of the streamed response, sent as newline-delimited JSON
- * in the order: sources, token…, done. A question that cannot be answered
- * ends with a single error event instead.
+ * in the order: sources, thinking (once, if the model reasons first),
+ * token…, done. A question that cannot be answered ends with a single
+ * error event instead.
  */
 export type RulesStreamEvent =
   | { type: 'sources'; sources: RulesSourceDto[]; hero?: RulesHeroDto }
+  | { type: 'thinking' }
   | { type: 'token'; text: string }
   | { type: 'done' }
   | { type: 'error'; code: RulesErrorCode; message: string };

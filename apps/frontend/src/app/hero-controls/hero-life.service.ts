@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Armor } from 'app/domain/armor';
 import { InventoryItem } from 'app/domain/inventoryItem';
 import { Weapon } from 'app/domain/weapon';
-import { ToastrService } from 'ngx-toastr';
+import { ToastService } from 'app/toast/toast.service';
 // import { Rx } from 'rxjs';
 import { UrlService } from 'app/url.service';
 import { Subject } from 'rxjs';
@@ -26,7 +26,7 @@ export class HeroLifeService {
 
     private currentlyConnected = false;
 
-    constructor(private http: HttpClient, heroService: HeroService, private toastr: ToastrService, private skillService: SkillService) {
+    constructor(private http: HttpClient, heroService: HeroService, private toastr: ToastService, private skillService: SkillService) {
         this.heroService = heroService;
         this.createSocketConnection();
     }

@@ -1,4 +1,9 @@
-import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withInterceptorsFromDi,
+  HTTP_INTERCEPTORS,
+  withXhr,
+} from '@angular/common/http';
 import { CredentialsInterceptor } from './credentials.interceptor';
 import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -8,8 +13,9 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatRippleModule } from '@angular/material/core';
 import {
-    MAT_DIALOG_DATA,
-    MatDialogModule, MatDialogRef
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatGridListModule } from '@angular/material/grid-list';
@@ -24,7 +30,6 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule, Routes } from '@angular/router';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import 'hammerjs';
-import { ToastrModule } from 'ngx-toastr';
 import { environment } from '../environments/environment';
 import { AdminOverviewComponent } from './admin-overview/admin-overview.component';
 import { AdminTimerComponent } from './admin-timer/admin-timer.component';
@@ -68,16 +73,17 @@ import { RulesPanelComponent } from './rules/rules-panel.component';
 import { ScrollSpyDirective } from './scroll-spy.directive';
 import { SpellCard } from './spell-card/spell-card.component';
 import { SpellSearchComponent } from './spell-search/spell-search.component';
-import { MatchesSpellSearchTerm, MatchesSpellSearchTermChildren } from './spell-search/spell.pipe';
+import {
+  MatchesSpellSearchTerm,
+  MatchesSpellSearchTermChildren,
+} from './spell-search/spell.pipe';
 import { TalentCard } from './talent-card/talent-card.component';
-import { MatchesTalentSearchTerm, MatchesTalentSearchTermChildren } from './talent-search/skill.pipe';
+import {
+  MatchesTalentSearchTerm,
+  MatchesTalentSearchTermChildren,
+} from './talent-search/skill.pipe';
 import { TalentSearchComponent } from './talent-search/talent-search.component';
 import { TimerDialogComponent } from './timer-dialog/timer-dialog.component';
-
-
-
-
-
 
 const routes: Routes = [
   // { path: '', redirectTo: 'player', pathMatch: 'full' },
@@ -85,7 +91,8 @@ const routes: Routes = [
   // { path: 'player', component: PlayerComponent, outlet: 'appRouter' },
   { path: '', redirectTo: 'player/heroes', pathMatch: 'full' },
   {
-    path: 'master', component: AdminOverviewComponent,
+    path: 'master',
+    component: AdminOverviewComponent,
     children: [
       { path: 'adventure', component: HeroesComponent },
       { path: 'heroes', component: HeroesComponent },
@@ -93,120 +100,123 @@ const routes: Routes = [
       { path: 'fight/start', component: FightSetupComponent },
       { path: 'startTimer', component: AdminTimerComponent },
       { path: 'images', component: MasterMapsComponent },
-      { path: 'qr', component: MasterQrCodeComponent }
-    ]
+      { path: 'qr', component: MasterQrCodeComponent },
+    ],
   },
   {
-    path: 'player', component: PlayerComponent,
+    path: 'player',
+    component: PlayerComponent,
     children: [
       {
         path: 'heroes',
-        component: HeroesComponent
+        component: HeroesComponent,
       },
       {
         path: 'hero/:id',
-        component: HeroDetailComponent
+        component: HeroDetailComponent,
       },
       {
         path: 'hero/:id/editStuff',
-        component: EditDialogComponent
-      }
-    ]
+        component: EditDialogComponent,
+      },
+    ],
   },
 ];
 
-
-@NgModule({ exports: [
-        MatDialogModule
-    ],
-    declarations: [
-        AppComponent,
-        HeroesComponent,
-        HeroDetailComponent,
-        HeroControls,
-        HeroCard,
-        Menu,
-        TalentCard,
-        SpellCard,
-        AdminOverviewComponent,
-        FightSetupComponent,
-        FightDisplayComponent,
-        RemoteControlComponent,
-        RemoteControlReceiverComponent,
-        PlayerComponent,
-        MasterComponent,
-        MasterMapsComponent,
-        MasterQrCodeComponent,
-        ImagePopupComponent,
-        ChooseImageComponent,
-        LifeDisplayComponent,
-        ScrollSpyDirective,
-        MagicDisplayComponent,
-        TalentSearchComponent,
-        MatchesTalentSearchTerm,
-        MatchesTalentSearchTermChildren,
-        MatchesSpellSearchTerm,
-        MatchesSpellSearchTermChildren,
-        DetailNavigationComponent,
-        AttributesDisplayComponent,
-        BasicDataDisplayComponent,
-        CombatDataDisplayComponent,
-        InventoryDisplayComponent,
-        EditDialogComponent,
-        EditAttributeComponent,
-        BuyEnergyComponent,
-        ExperienceDisplayComponent,
-        SpellSearchComponent,
-        EditTalentComponent,
-        ConfirmationSheetComponent,
-        ConfirmDeletionComponent,
-        ExperienceAdditionComponent,
-        EditMoneyComponent,
-        AdventureDisplayComponent,
-        CombatantComponent,
-        MatchesCombatantSearchTerm,
-        IsGoodFighter,
-        AdminTimerComponent,
-        TimerDialogComponent,
-        EditSpellComponent
-    ],
-    bootstrap: [AppComponent], imports: [BrowserModule,
-        RouterModule.forRoot(routes, {
-            scrollPositionRestoration: 'top',
-            initialNavigation: 'enabledBlocking'
-        }),
-        BrowserAnimationsModule,
-        ToastrModule.forRoot({
-            timeOut: 3000,
-            positionClass: 'toast-bottom-right',
-            preventDuplicates: true,
-        }),
-        MatAutocompleteModule,
-        ReactiveFormsModule,
-        FormsModule,
-        MatButtonModule,
-        MatButtonToggleModule,
-        MatRadioModule,
-        MatSelectModule,
-        MatRippleModule,
-        MatDialogModule,
-        MatFormFieldModule,
-        MatCardModule,
-        MatGridListModule,
-        MatInputModule,
-        MatListModule,
-        MatSidenavModule,
-        MatIconModule,
-        RulesPanelComponent,
-        ServiceWorkerModule.register('ngsw-worker.js', { enabled: environment.production })], providers: [{
-            provide: MatDialogRef,
-            useValue: {}
-        },
-        { provide: MAT_DIALOG_DATA, useValue: {} },
-        {
-            provide: HTTP_INTERCEPTORS,
-            useClass: CredentialsInterceptor,
-            multi: true
-        },
-        provideHttpClient(withInterceptorsFromDi())] })
-export class AppModule { }
+@NgModule({
+  exports: [MatDialogModule],
+  declarations: [
+    AppComponent,
+    HeroesComponent,
+    HeroDetailComponent,
+    HeroControls,
+    HeroCard,
+    Menu,
+    TalentCard,
+    SpellCard,
+    AdminOverviewComponent,
+    FightSetupComponent,
+    FightDisplayComponent,
+    RemoteControlComponent,
+    RemoteControlReceiverComponent,
+    PlayerComponent,
+    MasterComponent,
+    MasterMapsComponent,
+    MasterQrCodeComponent,
+    ImagePopupComponent,
+    ChooseImageComponent,
+    LifeDisplayComponent,
+    ScrollSpyDirective,
+    MagicDisplayComponent,
+    TalentSearchComponent,
+    MatchesTalentSearchTerm,
+    MatchesTalentSearchTermChildren,
+    MatchesSpellSearchTerm,
+    MatchesSpellSearchTermChildren,
+    DetailNavigationComponent,
+    AttributesDisplayComponent,
+    BasicDataDisplayComponent,
+    CombatDataDisplayComponent,
+    InventoryDisplayComponent,
+    EditDialogComponent,
+    EditAttributeComponent,
+    BuyEnergyComponent,
+    ExperienceDisplayComponent,
+    SpellSearchComponent,
+    EditTalentComponent,
+    ConfirmationSheetComponent,
+    ConfirmDeletionComponent,
+    ExperienceAdditionComponent,
+    EditMoneyComponent,
+    AdventureDisplayComponent,
+    CombatantComponent,
+    MatchesCombatantSearchTerm,
+    IsGoodFighter,
+    AdminTimerComponent,
+    TimerDialogComponent,
+    EditSpellComponent,
+  ],
+  bootstrap: [AppComponent],
+  imports: [
+    BrowserModule,
+    RouterModule.forRoot(routes, {
+      scrollPositionRestoration: 'top',
+      initialNavigation: 'enabledBlocking',
+    }),
+    BrowserAnimationsModule,
+    MatAutocompleteModule,
+    ReactiveFormsModule,
+    FormsModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatRadioModule,
+    MatSelectModule,
+    MatRippleModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatCardModule,
+    MatGridListModule,
+    MatInputModule,
+    MatListModule,
+    MatSidenavModule,
+    MatIconModule,
+    RulesPanelComponent,
+    ServiceWorkerModule.register('ngsw-worker.js', {
+      enabled: environment.production,
+    }),
+  ],
+  providers: [
+    {
+      provide: MatDialogRef,
+      useValue: {},
+    },
+    { provide: MAT_DIALOG_DATA, useValue: {} },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: CredentialsInterceptor,
+      multi: true,
+    },
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+  ],
+})
+export class AppModule {}
