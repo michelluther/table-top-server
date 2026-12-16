@@ -257,6 +257,8 @@ model dsa_starter_character {
   magic_energy_modifier               Int                                   @default(0)
   /// AE bought with AP (Zukauf), at most CH.
   magic_energy_bought                 Int                                   @default(0)
+  /// Signed adjustment to the BE from equipped armour: load (+), Rüstungsgewöhnung (–). Hero BE = max(0, armour BE + this).
+  behinderung_modifier                Int                                   @default(0)
   armor                               Int
   money_dukaten                       Int
   money_heller                        Int
@@ -450,7 +452,12 @@ model dsa_starter_skill {
   id                                  Int                                   @id @default(autoincrement())
   name                                String
   type_id                             Int
-  behinderung                         String
+  /// How BE hinders the talent: 'none', 'formula' (eBE = max(0, be_factor × BE + be_offset)) or 'situational' (master decides).
+  be_mode                             String                                @default("none")
+  be_factor                           Int                                   @default(0)
+  be_offset                           Int                                   @default(0)
+  /// When the formula applies, if only sometimes (e.g. "beim Entfesseln").
+  be_note                             String?
   dice1                               String
   dice2                               String
   dice3                               String

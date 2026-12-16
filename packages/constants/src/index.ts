@@ -440,3 +440,4 @@ export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
 export {};
 
 export * from './derived-energies';
+export * from './encumbrance';

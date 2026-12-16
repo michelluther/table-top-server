@@ -71,6 +71,8 @@ export interface CharacterDetailDto {
   magicEnergy: number;
   magicEnergyLost: number;
   magicEnergyBreakdown: EnergyBreakdownDto;
+  /** Signed adjustment to the armour BE (load +, Rüstungsgewöhnung –). */
+  behinderungModifier: number;
 
   // Attributes (DSA stats)
   MU: number; // Mut (Courage)
@@ -210,6 +212,7 @@ export interface CharacterStatsUpdateDto {
   magicEnergyModifier?: number;
   /** AE bought with AP, at most CH */
   magicEnergyBought?: number;
+  behinderungModifier?: number;
   magicEnergyLost?: number;
   experience?: number;
   experienceUsed?: number;
@@ -234,6 +237,7 @@ export interface CreateCharacterDto {
   magicEnergyModifier?: number;
   /** AE bought with AP, at most CH */
   magicEnergyBought?: number;
+  behinderungModifier?: number;
   culture?: string;
   gender?: string;
   size?: number;
@@ -270,6 +274,7 @@ export interface UpdateCharacterDto {
   magicEnergyModifier?: number;
   /** AE bought with AP, at most CH */
   magicEnergyBought?: number;
+  behinderungModifier?: number;
   magicEnergyLost?: number;
 
   // Attributes
@@ -298,4 +303,16 @@ export interface UpdateCharacterDto {
 
   culture?: string;
   socialRank?: number;
+}
+
+/**
+ * How BE hinders a talent: eBE = max(0, factor × BE + offset) in mode
+ * 'formula'; never in 'none'; the master decides in 'situational'.
+ * Same shape as EncumbranceRule in @dsa-monorepo/constants.
+ */
+export interface EncumbranceRuleDto {
+  mode: 'none' | 'formula' | 'situational';
+  factor: number;
+  offset: number;
+  note: string | null;
 }

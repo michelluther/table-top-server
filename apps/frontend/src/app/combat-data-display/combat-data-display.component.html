@@ -84,6 +84,19 @@
         <label>Rüstungsschutz:&nbsp;</label
         ><span class="currentValue"> {{ hero.armorValue }}</span>
       </div>
+      <div class="currentValues flex-item flex-row" title="BE = Rüstung + Anpassung (Last +, Rüstungsgewöhnung –)">
+        <label>Behinderung:&nbsp;</label><span class="currentValue"> {{ hero.behinderung }}</span>
+        <span>&nbsp;(Rüstung {{ hero.armorBehinderung }} · Anpassung&nbsp;</span>
+        <button class="beAdjust" [disabled]="hero.behinderungModifier <= -behinderungModifierLimit"
+          (click)="changeBehinderungModifier(-1)">−</button>
+        <span>&nbsp;{{ hero.behinderungModifier }}&nbsp;</span>
+        <button class="beAdjust" [disabled]="hero.behinderungModifier >= behinderungModifierLimit"
+          (click)="changeBehinderungModifier(1)">+</button>
+        <span>)</span>
+      </div>
+      <div class="currentValues flex-item flex-row" title="INI-Basis abzüglich der vollen BE">
+        <label>Initiative:&nbsp;</label><span class="currentValue"> {{ hero.initiativeAfterBehinderung }}</span>
+      </div>
     </div>
   </div>
 

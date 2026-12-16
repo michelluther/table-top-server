@@ -67,6 +67,7 @@ export const createCharacterSchema = z.object({
   lifeBought: z.number().int().min(0).default(0),
   magicEnergyModifier: z.number().int().default(0),
   magicEnergyBought: z.number().int().min(0).default(0),
+  behinderungModifier: z.number().int().default(0),
   armor: z.number().int().min(0).default(0),
 }).refine((data) => data.lifeBought <= Math.round(data.KO / 2), {
   message: 'Bought LE cannot exceed KO/2',
@@ -102,6 +103,7 @@ export const updateCharacterStatsSchema = z.object({
   lifeLost: z.number().int().min(0).optional(),
   magicEnergyModifier: z.number().int().optional(),
   magicEnergyBought: z.number().int().min(0).optional(),
+  behinderungModifier: z.number().int().optional(),
   magicEnergyLost: z.number().int().min(0).optional(),
   experience: z.number().int().min(0).optional(),
   experienceUsed: z.number().int().min(0).optional(),

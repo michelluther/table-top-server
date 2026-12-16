@@ -144,6 +144,7 @@ export function mapCharacterToDetailDto(
     magicEnergy: magicEnergyBreakdown.max,
     magicEnergyLost: character.magic_energy_lost,
     magicEnergyBreakdown,
+    behinderungModifier: character.behinderung_modifier,
 
     // Attributes (DSA stats) - already uppercase in DB
     MU: character.MU,

@@ -2,8 +2,8 @@
   <button class="comic-shadow">
     <div class="flex-row skill">
       <div class="skillTitle">{{ skill.getSkill().name }}</div>
-      <div class="skillBe">
-        <i class="fa fa-wheelchair"></i>{{ skill.getSkill().be }}
+      <div class="skillBe" [title]="encumbranceTitle">
+        <i class="fa fa-wheelchair"></i>{{ encumbranceLabel }}
       </div>
 
       <div class="skillValue">

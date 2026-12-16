@@ -164,6 +164,7 @@ export async function seedTestData() {
       life_lost: 0,
       magic_energy_modifier: 0,
       magic_energy_bought: 0,
+      behinderung_modifier: 0,
       magic_energy_lost: 0,
       armor: 2,
       culture: 'Test Culture',

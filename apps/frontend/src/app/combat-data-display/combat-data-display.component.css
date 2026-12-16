@@ -56,3 +56,8 @@
   background-position: top center;
   background-repeat: no-repeat;
 }
+
+.beAdjust {
+  padding: 0 0.5rem;
+  line-height: 1.2;
+}

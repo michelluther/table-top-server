@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
 import { findEnergyUpdateError, withEnergyTotals } from '@/lib/character-energies';
+import { findBehinderungModifierError } from '@/lib/skill-encumbrance';
 
 /**
  * Get character by ID
@@ -151,6 +152,7 @@ export const PATCH = withAuth(
         'avatar_small',
         'magic_energy_modifier',
         'magic_energy_bought',
+        'behinderung_modifier',
         'magic_energy_lost',
         'armor',
         'money_dukaten',
@@ -187,6 +189,13 @@ export const PATCH = withAuth(
       const energyError = findEnergyUpdateError(existingCharacter, updateData);
       if (energyError) {
         return NextResponse.json({ error: energyError }, { status: 400 });
+      }
+
+      if (updateData.behinderung_modifier !== undefined) {
+        const beError = findBehinderungModifierError(updateData.behinderung_modifier);
+        if (beError) {
+          return NextResponse.json({ error: beError }, { status: 400 });
+        }
       }
 
       const updatedCharacter = await prisma.dsa_starter_character.update({

@@ -195,7 +195,7 @@ describe('Inventory and Equipment API', () => {
         data: {
           name: 'Swords',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -252,7 +252,7 @@ describe('Inventory and Equipment API', () => {
         data: {
           name: 'Axes',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -315,7 +315,7 @@ describe('Inventory and Equipment API', () => {
         data: {
           name: 'Daggers',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -467,7 +467,7 @@ describe('Inventory and Equipment API', () => {
         data: {
           name: 'Swords',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -480,7 +480,7 @@ describe('Inventory and Equipment API', () => {
         data: {
           name: 'Bows',
           type_id: skillType.id,
-          behinderung: 'BE-2',
+          be_mode: 'formula', be_factor: 1, be_offset: -2,
           dice1: 'IN',
           dice2: 'FF',
           dice3: 'KK',
