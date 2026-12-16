@@ -585,7 +585,7 @@ export class Hero implements Combatant {
 
   getParadeOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
-    return skillDistribution ? this.parade_basis + skillDistribution.attack : this.parade_basis
+    return skillDistribution ? this.parade_basis + skillDistribution.parade : this.parade_basis
   }
 
   get fightTexts(): string[]{
