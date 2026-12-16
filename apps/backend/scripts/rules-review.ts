@@ -6,7 +6,9 @@
  *
  * Shows every `rules:eval --full` result file in RULES_EVAL_DIR (default
  * rules-eval/ in the repository root) side by side and saves the grades to
- * grades.json in the same folder. Listens on 127.0.0.1 only: results and
+ * grades.json in the same folder. If agent-grades.json exists there (grades a
+ * grading agent suggested, by result file and question index), each answer
+ * shows the suggestion and its reason. Listens on 127.0.0.1 only: results and
  * grades quote the rulebook and must not leave this machine.
  */
 
@@ -20,12 +22,14 @@ import {
   summarizeGrades,
   type RulesGrades,
   type RulesReviewRunData,
+  type RulesSuggestions,
 } from '../src/lib/rules/rules-review';
 
 const PORT = Number(process.env.RULES_REVIEW_PORT ?? 4310);
 const config = getRulesConfig();
 const dir = process.env.RULES_EVAL_DIR ?? path.join(path.dirname(config.indexPath), 'rules-eval');
 const gradesPath = path.join(dir, 'grades.json');
+const suggestionsPath = path.join(dir, 'agent-grades.json');
 
 interface ResultFile {
   settings: { model: string; reasoningEffort: string; topK: number | string; temperature?: number };
@@ -56,6 +60,12 @@ function loadGrades(): RulesGrades {
   return fs.existsSync(gradesPath) ? (JSON.parse(fs.readFileSync(gradesPath, 'utf8')) as RulesGrades) : {};
 }
 
+function loadSuggestions(): RulesSuggestions {
+  return fs.existsSync(suggestionsPath)
+    ? (JSON.parse(fs.readFileSync(suggestionsPath, 'utf8')) as RulesSuggestions)
+    : {};
+}
+
 function printSummary(runs: RulesReviewRunData[], grades: RulesGrades) {
   for (const s of summarizeGrades(runs, grades)) {
     console.log(`  ${s.label}: ${s.correct} richtig, ${s.partial} teilweise, ${s.wrong} falsch, ${s.ungraded} offen`);
@@ -73,7 +83,7 @@ if (loadRuns().length === 0) {
 
 const server = http.createServer((req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
-    const page = renderReviewPage(loadRuns(), loadGrades());
+    const page = renderReviewPage(loadRuns(), loadGrades(), loadSuggestions());
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(page);
     return;
