@@ -75,9 +75,14 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
     --ok: #81c784; --part: #ffb74d; --bad: #ef9a9a; --accent: #d7b48a; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
-  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: .75rem 1.25rem; }
-  h1 { font-size: 1.15rem; margin: 0 0 .5rem; }
-  .summary { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .9rem; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: .5rem 1.25rem; }
+  header > details > summary { display: flex; align-items: baseline; gap: .75rem; cursor: pointer; list-style: none; }
+  header > details > summary::-webkit-details-marker { display: none; }
+  header > details > summary::before { content: '▸'; color: var(--muted); }
+  header > details[open] > summary::before { content: '▾'; }
+  h1 { font-size: 1.05rem; margin: 0; }
+  .short { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .summary { display: grid; gap: .2rem; font-size: .85rem; margin: .5rem 0 .25rem; max-height: 40vh; overflow: auto; }
   .summary b { font-variant-numeric: tabular-nums; }
   .status { color: var(--muted); font-size: .85rem; margin-left: auto; }
   main { padding: 1rem 1.25rem 4rem; max-width: 110rem; margin: 0 auto; }
@@ -109,8 +114,10 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
 </head>
 <body>
 <header>
-  <h1>Regelfragen bewerten</h1>
-  <div class="summary" id="summary"></div>
+  <details id="summary-box">
+    <summary><h1>Regelfragen bewerten</h1><span class="short" id="summary-short"></span><span class="status" id="status"></span></summary>
+    <div class="summary" id="summary"></div>
+  </details>
 </header>
 <main id="questions"></main>
 <script type="application/json" id="data">${scriptJson({ runs, grades })}</script>
@@ -127,10 +134,16 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
   const entry = (runId, i) => ((grades[runId] ??= {})[i] ??= { grade: null, comment: '' });
   const seconds = (ms) => (ms == null ? '–' : (ms / 1000).toFixed(1) + ' s');
 
-  let status;
+  const status = document.getElementById('status');
+  // Collapsed by default; the page remembers whether the GM opened it.
+  const summaryBox = document.getElementById('summary-box');
+  summaryBox.open = localStorage.getItem('rules-review-summary-open') === 'true';
+  summaryBox.addEventListener('toggle', () => localStorage.setItem('rules-review-summary-open', String(summaryBox.open)));
+
   function renderSummary() {
     const box = document.getElementById('summary');
     box.replaceChildren();
+    let openTotal = 0;
     for (const run of runs) {
       const counts = { correct: 0, partial: 0, wrong: 0 };
       for (let i = 0; i < run.questionCount; i++) {
@@ -138,14 +151,15 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
         if (g) counts[g]++;
       }
       const open = run.questionCount - counts.correct - counts.partial - counts.wrong;
+      openTotal += open;
       box.append(el('span', {}, run.label + ': ',
         el('b', { textContent: counts.correct }), ' richtig · ',
         el('b', { textContent: counts.partial }), ' teilweise · ',
         el('b', { textContent: counts.wrong }), ' falsch · ',
         el('b', { textContent: open }), ' offen'));
     }
-    status = el('span', { className: 'status', textContent: status?.textContent ?? '' });
-    box.append(status);
+    document.getElementById('summary-short').textContent =
+      runs.length + ' Läufe · ' + (openTotal ? openTotal + ' Antworten offen' : 'alles bewertet');
   }
 
   let saveTimer;
