@@ -13,7 +13,7 @@
 }
 
 .skillBe, .skillValue {
-    width: 60px;
+    min-width: 60px;
 }
 
 .fightDices {
@@ -22,7 +22,7 @@
 }
 
 .fightDice {
-    width: 60px;
+    min-width: 60px;
 }
 
 .dices {
@@ -31,9 +31,14 @@
 }
 
 .dice {
-    width: 50px
+    min-width: 50px
 }
 
 i {
     margin-right: 5px;
+}
+.beNote {
+    font-size: 0.75em;
+    font-weight: 400;
+    margin-left: 2px;
 }

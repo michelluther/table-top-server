@@ -49,10 +49,16 @@
           <div class="flex-row">
             <label>Attacke:&nbsp;</label
             ><span class="currentValue"> {{ hero.currentAttack }}</span>
+            @if (hero.currentAttackEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentAttackEncumbrance }} BE)</span>
+            }
           </div>
           <div class="flex-row">
             <label>Parade:&nbsp;</label
             ><span class="currentValue"> {{ hero.currentParade }}</span>
+            @if (hero.currentParadeEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentParadeEncumbrance }} BE)</span>
+            }
           </div>
           <div class="flex-row">
             <label>Trefferpunkte:&nbsp;</label
@@ -69,6 +75,9 @@
           <div class="flex-row">
             <label>Fernkampfwert:&nbsp;</label
             ><span>{{ hero.currentLongRangeValue }}</span>
+            @if (hero.currentLongRangeEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentLongRangeEncumbrance }} BE)</span>
+            }
           </div>
           <div class="flex-row">
             <label>Trefferpunkte:&nbsp;</label>

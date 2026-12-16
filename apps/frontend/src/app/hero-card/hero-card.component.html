@@ -13,10 +13,16 @@
           <li>
             <div class="label">Attacke:</div>
             {{ hero.currentAttack }}
+            @if (hero.currentAttackEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentAttackEncumbrance }} BE)</span>
+            }
           </li>
           <li>
             <div class="label">Parade:</div>
             {{ hero.currentParade }}
+            @if (hero.currentParadeEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentParadeEncumbrance }} BE)</span>
+            }
           </li>
           <li>
             <div class="label">Trefferpunkte:</div>
@@ -32,6 +38,9 @@
           <li>
             <div class="label">Fernkampfwert:</div>
             {{ hero.currentLongRangeValue }}
+            @if (hero.currentLongRangeEncumbrance > 0) {
+              <span class="beNote">(−{{ hero.currentLongRangeEncumbrance }} BE)</span>
+            }
           </li>
           <li>
             <div class="label">Trefferpunkte:</div>

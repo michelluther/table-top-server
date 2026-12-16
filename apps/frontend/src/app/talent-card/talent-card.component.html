@@ -6,28 +6,52 @@
         <i class="fa fa-wheelchair"></i>{{ encumbranceLabel }}
       </div>
 
-      <div class="skillValue">
-        <i class="fa fa-tachometer"></i>{{ skill.value }}
+      <div class="skillValue" [title]="valueTitle">
+        <i class="fa fa-tachometer"></i>{{ skill.effectiveValue }}
+        @if (skill.checkPenalty > 0) {
+          <span class="beNote">({{ skill.value }}−{{ skill.checkPenalty }})</span>
+        }
+        @if (skill.conditionalPenalty > 0) {
+          <span class="beNote"
+            >({{ skill.getSkill().encumbrance.note }}:
+            {{ skill.value - skill.conditionalPenalty }})</span
+          >
+        }
       </div>
       @if (skillGroup.hasAttackParade) {
         <div class="fightDices">
           <i class="fa fa-cube"></i>
-          <div class="fightDice">AT: {{ skill.getAttack() }}</div>
-          <div class="fightDice">PA: {{ skill.getParade() }}</div>
+          <div class="fightDice">
+            AT: {{ skill.getAttack() }}
+            @if (skill.attackEncumbrance > 0) {
+              <span class="beNote">(−{{ skill.attackEncumbrance }} BE)</span>
+            }
+          </div>
+          <div class="fightDice">
+            PA: {{ skill.getParade() }}
+            @if (skill.paradeEncumbrance > 0) {
+              <span class="beNote">(−{{ skill.paradeEncumbrance }} BE)</span>
+            }
+          </div>
         </div>
       }
       @if (skillGroup.hasThreeDices) {
         <div class="dices">
           <i class="fa fa-cubes"></i>
           <div class="dice">
-            {{ skill.getSkill().dice1.short }}: {{ skill.dice1Value }}
+            {{ skill.getSkill().dice1.short }}: {{ skill.effectiveDice1Value }}
           </div>
           <div class="dice">
-            {{ skill.getSkill().dice2.short }}: {{ skill.dice2Value }}
+            {{ skill.getSkill().dice2.short }}: {{ skill.effectiveDice2Value }}
           </div>
           <div class="dice">
-            {{ skill.getSkill().dice3.short }}: {{ skill.dice3Value }}
+            {{ skill.getSkill().dice3.short }}: {{ skill.effectiveDice3Value }}
           </div>
+          @if (skill.attributeShortfall < 0) {
+            <span class="beNote" title="Effektiver TaW unter 0: auf jeden Wurf aufgeschlagen"
+              >(je {{ skill.attributeShortfall }})</span
+            >
+          }
         </div>
       }
     </div>
