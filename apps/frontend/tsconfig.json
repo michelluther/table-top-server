@@ -2,8 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compileOnSave": false,
   "compilerOptions": {
+    "rootDir": "../..",
     "outDir": "../../dist/out-tsc",
-    "baseUrl": ".",
     "sourceMap": true,
     "esModuleInterop": true,
     "declaration": false,
@@ -15,6 +15,7 @@
     "lib": ["es2022", "dom"],
     "typeRoots": ["../../node_modules/@types"],
     "paths": {
+      "app/*": ["./src/app/*"],
       "@dsa-monorepo/shared-types": [
         "../../packages/shared-types/src/index.ts"
       ],

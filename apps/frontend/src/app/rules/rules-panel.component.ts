@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -24,6 +24,7 @@ const HERO_PAGE = /\/hero\/(\d+)(?:[/?#]|$)/;
   standalone: true,
   imports: [FormsModule],
   templateUrl: './rules-panel.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rules-panel.component.css'],
 })
 export class RulesPanelComponent implements OnDestroy {

@@ -3,25 +3,17 @@
   "compilerOptions": {
     "outDir": "../../dist/out-tsc/apps/frontend",
     "module": "es2015",
-    "baseUrl": "src",
-    "paths": {
-      "@dsa-monorepo/shared-types": ["../../../packages/shared-types/src/index.ts"],
-      "@dsa-monorepo/validation": ["../../../packages/validation/src/index.ts"],
-      "@dsa-monorepo/constants": ["../../../packages/constants/src/index.ts"]
-    },
     "types": []
   },
-  "files": [
-    "src/main.ts",
-    "src/polyfills.ts"
-  ],
-  "include": [
-    "src/**/*.d.ts"
-  ],
+  "files": ["src/main.ts", "src/polyfills.ts"],
+  "include": ["src/**/*.d.ts"],
   "exclude": [
     "src/test.ts",
     "src/**/*.spec.ts",
     "src/app/domain/mock-heroes.ts",
     "src/app/splash-screen/splash-screen.component.ts"
-  ]
+  ],
+  "angularCompilerOptions": {
+    "strictTemplates": false
+  }
 }
