@@ -9,6 +9,7 @@ import { Armor } from 'app/domain/armor';
 import { Hero } from 'app/domain/hero';
 import { Weapon } from 'app/domain/weapon';
 import { HeroLifeService } from 'app/hero-controls/hero-life.service';
+import { BEHINDERUNG_MODIFIER_LIMIT } from '@dsa-monorepo/constants';
 
 @Component({
   selector: 'combat-data-display',
@@ -43,6 +44,17 @@ export class CombatDataDisplayComponent implements OnInit {
       this.hero.currentWeapon = weapon;
       resolve(weapon);
     });
+  }
+
+  readonly behinderungModifierLimit = BEHINDERUNG_MODIFIER_LIMIT
+
+  // The server broadcasts the new value; every client (this one too) applies it.
+  changeBehinderungModifier(delta: number) {
+    this.service.sendUpate({
+      heroId: this.hero.id,
+      type: 'setBehinderungModifier',
+      value: this.hero.behinderungModifier + delta
+    })
   }
 
   updateEquippedArmor(armor: Armor) {

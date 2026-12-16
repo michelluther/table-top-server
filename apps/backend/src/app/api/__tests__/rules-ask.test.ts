@@ -303,7 +303,6 @@ describe('POST /api/rules/ask with a hero', () => {
         data: {
           name,
           type_id: type.id,
-          behinderung: '-',
           dice1: 'KL',
           dice2: 'IN',
           dice3: 'FF',

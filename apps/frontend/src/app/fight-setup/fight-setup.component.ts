@@ -93,8 +93,13 @@ export class FightSetupComponent implements OnInit {
   calculateInititives() {
     for (let index = 0; index < this.combatants.length; index++) {
       const combatant = this.combatants[index];
+      // Heroes lose their full BE from the INI basis; NPC values are as entered.
+      const initiativeBasis =
+        combatant instanceof Hero
+          ? combatant.initiativeAfterBehinderung
+          : combatant.initiative;
       combatant.currentInitiative =
-        combatant.initiative + +Math.floor(Math.random() * 6 + 1);
+        initiativeBasis + Math.floor(Math.random() * 6 + 1);
     }
     this.combatants.sort((combatantA, combatantB) => {
       return combatantB.currentInitiative - combatantA.currentInitiative;

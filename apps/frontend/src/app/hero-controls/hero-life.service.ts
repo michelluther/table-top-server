@@ -124,6 +124,10 @@ export class HeroLifeService {
                     hero.experience_used = messageData['experienceUsed'];
                     this.toastr.success(`${hero.name} hat ${messageData['energy'] === 'life' ? 'Lebensenergie' : 'Astralenergie'} zugekauft!`, 'Bäähm!')
                     break;
+                case 'setBehinderungModifier':
+                    // AT/PA/FK and the talent eBE are computed from it on read.
+                    hero.behinderungModifier = messageData['value'];
+                    break;
                 case 'addWeapon':
                     this.skillService.getSkill(messageData['skill']).then(skill => {
                         hero.addWeapon(new Weapon(
@@ -161,8 +165,7 @@ export class HeroLifeService {
                 case 'setCurrentWeapon': {
                     const weapon = hero.weapons.find(w => w.id == messageData['weaponId']);
                     if (weapon) {
-                        // Triggers the Hero.currentWeapon setter, which recomputes
-                        // currentAttack / currentParade / currentLongRangeValue.
+                        // currentAttack / currentParade / currentLongRangeValue follow it.
                         hero.currentWeapon = weapon;
                     }
                     break;

@@ -44,4 +44,57 @@ export class ActualSkill {
     return this.hero.getAttribute(this.getSkill().dice3.id).value
     
   }
+
+  /**
+   * Penalty the current BE puts on a check of this talent (its eBE). 0 for
+   * combat skills, whose eBE comes off AT/PA or FK instead, and for talents
+   * where the master decides.
+   */
+  get checkPenalty(): number {
+    if (this.skill.isCombatSkill || this.skill.encumbrance.note) return 0;
+    return this.hero.encumbranceOf(this.skill) ?? 0;
+  }
+
+  /**
+   * Penalty of a rule that only applies sometimes (e.g. Fesseln/Entfesseln:
+   * only "beim Entfesseln"). Not taken off effectiveValue; shown beside it.
+   */
+  get conditionalPenalty(): number {
+    if (this.skill.isCombatSkill || !this.skill.encumbrance.note) return 0;
+    return this.hero.encumbranceOf(this.skill) ?? 0;
+  }
+
+  /** TaW to roll with: the penalty comes off the TaW before the roll. */
+  get effectiveValue(): number {
+    return this.value - this.checkPenalty;
+  }
+
+  /**
+   * Below 0, the effective TaW is added to each of the three rolls: every
+   * attribute counts that much lower and nothing is left to compensate.
+   */
+  get attributeShortfall(): number {
+    return Math.min(0, this.effectiveValue);
+  }
+
+  get effectiveDice1Value(): number {
+    return this.dice1Value + this.attributeShortfall;
+  }
+
+  get effectiveDice2Value(): number {
+    return this.dice2Value + this.attributeShortfall;
+  }
+
+  get effectiveDice3Value(): number {
+    return this.dice3Value + this.attributeShortfall;
+  }
+
+  /** What the eBE takes off this melee skill's AT and PA. */
+  get attackEncumbrance(): number {
+    return this.hero.meleeEncumbranceOf(this.skill).attack;
+  }
+
+  get paradeEncumbrance(): number {
+    return this.hero.meleeEncumbranceOf(this.skill).parade;
+  }
 }

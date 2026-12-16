@@ -13,6 +13,7 @@ import { CHARACTER_EVENTS, FIGHT_EVENTS, ADVENTURE_EVENTS, type EnergyKind } fro
 import type { WebSocketMessage } from '@dsa-monorepo/shared-types';
 import { prisma } from '@/lib/prisma';
 import { buyEnergy } from '@/lib/buy-energy';
+import { findBehinderungModifierError } from '@/lib/skill-encumbrance';
 
 /**
  * Setup the /heroes namespace with all event handlers
@@ -343,6 +344,30 @@ export function setupHeroesNamespace(namespace: Namespace): void {
         console.error('[/heroes] Error buying energy:', error);
         socket.emit('error', {
           message: error instanceof Error ? error.message : 'Failed to buy energy',
+        });
+      }
+    });
+
+    // Set the hero's BE adjustment (load +, Rüstungsgewöhnung –), which is added
+    // to the BE of the equipped armour.
+    socket.on('setBehinderungModifier', async (data: { heroId: number; value: number }) => {
+      try {
+        const validationError = findBehinderungModifierError(data.value);
+        if (validationError) throw new Error(validationError);
+        await prisma.dsa_starter_character.update({
+          where: { id: data.heroId },
+          data: { behinderung_modifier: data.value },
+        });
+        namespace.to('heroes').emit('hero_update', {
+          type: 'setBehinderungModifier',
+          heroId: data.heroId,
+          value: data.value,
+        });
+        console.log(`[/heroes] BE adjustment of character ${data.heroId} set to ${data.value}`);
+      } catch (error) {
+        console.error('[/heroes] Error setting BE adjustment:', error);
+        socket.emit('error', {
+          message: error instanceof Error ? error.message : 'Failed to set BE adjustment',
         });
       }
     });

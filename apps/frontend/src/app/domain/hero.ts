@@ -16,7 +16,10 @@ import { SpellService } from "./spells.service";
 import { Weapon } from './weapon';
 import { WeaponSkillDistribution } from "./weaponSkillDistribution";
 import { CharacterDetailDto } from '@dsa-monorepo/shared-types';
-import { lifeEnergy, astralEnergy, EnergyBreakdown } from '@dsa-monorepo/constants';
+import {
+  lifeEnergy, astralEnergy, EnergyBreakdown,
+  effectiveEncumbrance, heroEncumbrance, splitMeleeEncumbrance,
+} from '@dsa-monorepo/constants';
 
 export class Hero implements Combatant {
 
@@ -71,10 +74,8 @@ export class Hero implements Combatant {
   parade_basis: number;
   fernkampf_basis: number;
 
-  currentAttack: number;
-  currentParade: number;
-
-  currentLongRangeValue: number;
+  /** Signed adjustment to the armour BE: load (+), Rüstungsgewöhnung (–). */
+  behinderungModifier = 0;
 
   level: number;
 
@@ -185,6 +186,7 @@ export class Hero implements Combatant {
     this.lifeBought = dataObject.lifeBreakdown?.bought ?? 0;
     this.magicEnergyModifier = dataObject.magicEnergyBreakdown?.modifier ?? 0;
     this.magicEnergyBought = dataObject.magicEnergyBreakdown?.bought ?? 0;
+    this.behinderungModifier = dataObject.behinderungModifier ?? 0;
     this.magicEnergy_lost = dataObject['magicEnergyLost'] ?? dataObject['magic_energy_lost'];
     this.magieresistenz = dataObject['magieresistenz'];
     this.name = dataObject['name'];
@@ -309,12 +311,55 @@ export class Hero implements Combatant {
     }, 0)
   }
 
-  get behinderung(): number {
+  /** BE of the equipped armour alone. */
+  get armorBehinderung(): number {
     return this.armor.reduce((previousBehinderungValue, armorEntry) => {
       if (armorEntry.isEquipped)
         return previousBehinderungValue + armorEntry.behinderung
       else return previousBehinderungValue
     }, 0)
+  }
+
+  /** The hero's BE: equipped armour plus the manual adjustment, never below 0. */
+  get behinderung(): number {
+    return heroEncumbrance(this.armorBehinderung, this.behinderungModifier)
+  }
+
+  /**
+   * How much the current BE hinders a talent (its eBE): a check penalty, or
+   * for weapon skills a deduction from AT/PA or FK. Null when it depends on
+   * the situation, so the master decides.
+   */
+  encumbranceOf(skill: Skill): number | null {
+    return effectiveEncumbrance(skill.encumbrance, this.behinderung)
+  }
+
+  /** eBE of a weapon skill; situational counts as none. */
+  private weaponEncumbrance(skill: Skill): number {
+    return this.encumbranceOf(skill) ?? 0
+  }
+
+  /** What the eBE of a melee skill takes off its AT and its PA. */
+  meleeEncumbranceOf(skill: Skill): { attack: number; parade: number } {
+    return splitMeleeEncumbrance(this.weaponEncumbrance(skill))
+  }
+
+  /** BE deductions already contained in currentAttack/currentParade/currentLongRangeValue. */
+  get currentAttackEncumbrance(): number {
+    return this.currentWeaponSkillIsMelee() ? this.meleeEncumbranceOf(this._currentWeapon.skill).attack : 0
+  }
+
+  get currentParadeEncumbrance(): number {
+    return this.currentWeaponSkillIsMelee() ? this.meleeEncumbranceOf(this._currentWeapon.skill).parade : 0
+  }
+
+  get currentLongRangeEncumbrance(): number {
+    return this.currentWeaponSkillIsLongRange() ? this.weaponEncumbrance(this._currentWeapon.skill) : 0
+  }
+
+  /** INI basis less the full BE (not eBE), as rolled at the start of a fight. */
+  get initiativeAfterBehinderung(): number {
+    return this.initiative - this.behinderung
   }
 
   // Derived (not persisted): total weight the hero is carrying across weapons,
@@ -483,30 +528,27 @@ export class Hero implements Combatant {
 
   set currentWeapon(weapon: Weapon | null) {
     this._currentWeapon = weapon
-    
-    // Check if weapon has a skill before proceeding
-    if (!weapon?.skill) {
-      console.warn('Weapon has no skill, returning early. Weapon:', weapon);
-      return
+    if (weapon && !weapon.skill) {
+      console.warn('Weapon has no skill, so it has no AT/PA/FK. Weapon:', weapon);
     }
-    
-    const skillDistribution = this._getDistributionOfSkill(weapon.skill)
+  }
 
-    if (this._currentWeapon.skill.skillGroupId === 1) {
-      this.currentAttack = skillDistribution ? this.attack_basis + skillDistribution.attack : this.attack_basis
-      this.currentParade = skillDistribution ? this.parade_basis + skillDistribution.parade : this.parade_basis
-    }
-    if (this._currentWeapon.skill.skillGroupId === 8) {
-      const actualSkill = this.skills.find((skill) => {
-        return skill.getSkill().id === this._currentWeapon.skill.id
-      })
-      if (actualSkill) {
-        this.currentLongRangeValue = this.fernkampf_basis + actualSkill.value
-      } else {
-        console.error('ERROR: Could not find actualSkill for ranged weapon, skills array length:', this.skills.length);
-      }
-    }
+  // AT, PA and FK of the current weapon are computed on every read, so they
+  // follow changes to the armour, the BE adjustment and the skill values.
+  get currentAttack(): number | undefined {
+    return this.currentWeaponSkillIsMelee() ? this.getAttackOfWeaponSkill(this._currentWeapon.skill) : undefined
+  }
 
+  get currentParade(): number | undefined {
+    return this.currentWeaponSkillIsMelee() ? this.getParadeOfWeaponSkill(this._currentWeapon.skill) : undefined
+  }
+
+  /** FK = FK basis + full TaW – full eBE. */
+  get currentLongRangeValue(): number | undefined {
+    if (!this.currentWeaponSkillIsLongRange()) return undefined
+    const skill = this._currentWeapon.skill
+    const actualSkill = this.skills.find(s => s.getSkill().id === skill.id)
+    return this.fernkampf_basis + (actualSkill?.value ?? 0) - this.weaponEncumbrance(skill)
   }
 
   get attack(): number {
@@ -518,14 +560,11 @@ export class Hero implements Combatant {
   }
 
   currentWeaponSkillIsMelee(): boolean {
-    const result = this._currentWeapon && this._currentWeapon.skill.skillGroupId === 1;
-    return result;
+    return this._currentWeapon?.skill?.skillGroupId === 1;
   }
 
   currentWeaponSkillIsLongRange(): boolean {
-    if (this._currentWeapon)
-      return this._currentWeapon.skill.skillGroupId === 8
-    else return false
+    return this._currentWeapon?.skill?.skillGroupId === 8
   }
 
   get currentWeaponDamageText(): string {
@@ -574,18 +613,22 @@ export class Hero implements Combatant {
     return this.magicEnergy - this.magicEnergy_lost
   }
 
+  /** AT of a melee skill: AT basis + AT share – half the eBE (the smaller half). */
   getAttackOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
-    return skillDistribution ? this.attack_basis + skillDistribution.attack : this.attack_basis
+    const share = skillDistribution ? skillDistribution.attack : 0
+    return this.attack_basis + share - this.meleeEncumbranceOf(weaponSkill).attack
   }
 
   get availablePoints(): number {
     return this.experience - this.experience_used;
   }
 
+  /** PA of a melee skill: PA basis + PA share – half the eBE (the larger half). */
   getParadeOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
-    return skillDistribution ? this.parade_basis + skillDistribution.attack : this.parade_basis
+    const share = skillDistribution ? skillDistribution.parade : 0
+    return this.parade_basis + share - this.meleeEncumbranceOf(weaponSkill).parade
   }
 
   get fightTexts(): string[]{

@@ -52,7 +52,7 @@ describe('Skills & Spells API', () => {
           {
             name: 'Swordfighting',
             type_id: skillType.id,
-            behinderung: 'BE',
+            be_mode: 'formula', be_factor: 1,
             dice1: 'MU',
             dice2: 'GE',
             dice3: 'KK',
@@ -62,7 +62,7 @@ describe('Skills & Spells API', () => {
           {
             name: 'Climbing',
             type_id: skillType.id,
-            behinderung: 'BE-2',
+            be_mode: 'formula', be_factor: 1, be_offset: -2,
             dice1: 'MU',
             dice2: 'GE',
             dice3: 'KK',
@@ -178,7 +178,7 @@ describe('Skills & Spells API', () => {
         data: {
           name: 'Swordfighting',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -385,7 +385,7 @@ describe('Skills & Spells API', () => {
         data: {
           name: 'Swordfighting',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -451,7 +451,7 @@ describe('Skills & Spells API', () => {
         data: {
           name: 'Climbing',
           type_id: skillType.id,
-          behinderung: 'BE-2',
+          be_mode: 'formula', be_factor: 1, be_offset: -2,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',

@@ -26,6 +26,7 @@ export type {
   InventoryItemDto,
   ArmorDto,
   WeaponDto,
+  EncumbranceRuleDto,
 } from './dtos/character.dto';
 
 // ==========================================

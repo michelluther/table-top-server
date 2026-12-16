@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { skillEncumbranceRule } from '@/lib/skill-encumbrance';
 
 /**
  * Get all skills
@@ -25,10 +26,11 @@ export const GET = withAuth(async (request: NextRequest) => {
       },
     });
 
-    const response = skills.map(({ type_id, ...rest }) => ({
+    const response = skills.map(({ type_id, be_mode, be_factor, be_offset, be_note, ...rest }) => ({
       ...rest,
       type_id,
       type: type_id,
+      encumbrance: skillEncumbranceRule({ be_mode, be_factor, be_offset, be_note }),
     }));
 
     return NextResponse.json(response);

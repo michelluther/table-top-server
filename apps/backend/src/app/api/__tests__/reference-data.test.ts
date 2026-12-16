@@ -109,7 +109,7 @@ describe('Reference Data API', () => {
         data: {
           name: 'Swords',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
@@ -178,7 +178,7 @@ describe('Reference Data API', () => {
         data: {
           name: 'Axes',
           type_id: skillType.id,
-          behinderung: 'BE',
+          be_mode: 'formula', be_factor: 1,
           dice1: 'MU',
           dice2: 'GE',
           dice3: 'KK',
