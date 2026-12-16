@@ -99,6 +99,11 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
   .grade button[aria-pressed="true"][data-grade="correct"] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
   .grade button[aria-pressed="true"][data-grade="partial"] { background: var(--part); border-color: var(--part); color: var(--bg); }
   .grade button[aria-pressed="true"][data-grade="wrong"] { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+  details.prompt { font-size: .8rem; }
+  details.prompt summary { cursor: pointer; color: var(--muted); }
+  details.prompt .message { margin-top: .5rem; }
+  details.prompt .role { font-weight: 600; color: var(--accent); }
+  details.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; margin: .25rem 0 0; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; font: .8rem/1.4 ui-monospace, monospace; }
   textarea { width: 100%; font: inherit; font-size: .85rem; padding: .35rem; border: 1px solid var(--line); border-radius: .35rem; background: transparent; color: var(--fg); resize: vertical; }
 </style>
 </head>
@@ -187,10 +192,27 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
         });
         return b;
       });
+      const ROLES = { system: 'System', user: 'Frage', assistant: 'Modell' };
+      const prompt = el('details', { className: 'prompt' },
+        el('summary', { textContent: r.prompt
+          ? 'Prompt (' + r.prompt.reduce((n, m) => n + m.content.length, 0).toLocaleString('de-DE') + ' Zeichen)'
+          : 'Prompt nicht aufgezeichnet (Lauf vor dieser Funktion)' }));
+      if (r.prompt) {
+        // Rendered on first open: a prompt with the whole reference is large.
+        prompt.addEventListener('toggle', () => {
+          if (!prompt.open || prompt.dataset.rendered) return;
+          prompt.dataset.rendered = 'true';
+          for (const m of r.prompt) {
+            prompt.append(el('div', { className: 'message' },
+              el('div', { className: 'role', textContent: ROLES[m.role] ?? m.role }),
+              el('pre', { textContent: m.content })));
+          }
+        });
+      }
       const comment = el('textarea', { rows: 2, placeholder: 'Kommentar (was fehlt, was ist falsch?)', value: e.comment });
       comment.addEventListener('input', () => { e.comment = comment.value; save(); });
       runsBox.append(el('section', { className: 'run' },
-        el('h3', { textContent: run.label }), facts, answer,
+        el('h3', { textContent: run.label }), facts, answer, prompt,
         el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
     }
     container.append(el('article', { className: 'question' },

@@ -93,4 +93,22 @@ describe('Rules evaluation', () => {
     expect(result.msToFirstToken).toBeGreaterThanOrEqual(0);
     expect(result.msTotal).toBeGreaterThanOrEqual(result.msToFirstToken ?? 0);
   });
+
+  it('in full mode records the prompt exactly as the model received it', async () => {
+    const llm = createFakeLlm(['Drei Kupferwürfel.']);
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [{ question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results[0].prompt).toEqual(llm.calls[0]);
+    expect(report.results[0].prompt?.at(-1)?.content).toContain('Wie funktioniert eine Kesselprobe?');
+  });
 });

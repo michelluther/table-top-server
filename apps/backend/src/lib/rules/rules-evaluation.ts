@@ -8,6 +8,7 @@
  */
 
 import type { RulesStreamEvent } from '@dsa-monorepo/shared-types';
+import type { ChatMessage, LlmClient } from './llm-client';
 import { createRulesAskHandler, type RulesAskDependencies } from './rules-ask-handler';
 
 export interface RulesEvaluationCase {
@@ -33,6 +34,8 @@ export interface RulesEvaluationResult extends RulesEvaluationCase {
   error?: string | null;
   msToFirstToken?: number | null;
   msTotal?: number;
+  /** Full mode only: the messages the model received (system prompt with sections and hero values, question). */
+  prompt?: ChatMessage[];
 }
 
 export interface RulesEvaluationReport {
@@ -114,10 +117,19 @@ export async function runRulesEvaluation(options: RulesEvaluationOptions): Promi
   }
 
   if (options.mode === 'full') {
-    const handler = createRulesAskHandler(deps);
+    // Notes what the model receives, so the GM can check the prompt next to the answer.
+    let prompt: ChatMessage[] | undefined;
+    const llm: LlmClient = {
+      streamChat(messages) {
+        prompt = messages;
+        return deps.llm.streamChat(messages);
+      },
+    };
+    const handler = createRulesAskHandler({ ...deps, llm });
     for (const c of cases) {
+      prompt = undefined;
       const { sections, ...answered } = await askLikeTheApp(handler, c);
-      results.push({ ...judge(c, sections, always), ...answered });
+      results.push({ ...judge(c, sections, always), ...answered, ...(prompt ? { prompt } : {}) });
     }
   }
 
