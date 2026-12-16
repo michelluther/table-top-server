@@ -20,7 +20,13 @@ const config = getRulesConfig();
 
 const handleRulesAsk = createRulesAskHandler({
   openIndex: () => openRulesIndex(config.indexPath),
-  llm: createOllamaClient({ baseUrl: config.ollamaBaseUrl, model: config.model }),
+  llm: createOllamaClient({
+    baseUrl: config.ollamaBaseUrl,
+    model: config.model,
+    reasoningEffort: config.reasoningEffort,
+    temperature: config.temperature,
+    presencePenalty: config.presencePenalty,
+  }),
   topK: config.topK,
   loadHero: createHeroContextLoader(prisma),
 });

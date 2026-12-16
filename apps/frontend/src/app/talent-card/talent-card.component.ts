@@ -1,24 +1,28 @@
-import { Component, OnInit, Input } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  Input,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActualSkill } from '../domain/actualSkill';
 import { SkillService } from '../domain/skills.service';
 import { formatEncumbranceRule } from '@dsa-monorepo/constants';
 
 @Component({
-    selector: 'talent-card',
-    templateUrl: './talent-card.component.html',
-    styleUrls: ['./talent-card.component.css'],
-    standalone: false
+  selector: 'talent-card',
+  templateUrl: './talent-card.component.html',
+  styleUrls: ['./talent-card.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class TalentCard implements OnInit {
-
   @Input()
   state = '';
   skillProperty: ActualSkill;
 
-  constructor(private skillService: SkillService) { }
+  constructor(private skillService: SkillService) {}
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   @Input()
   get skill() {

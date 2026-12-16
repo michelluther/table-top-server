@@ -77,6 +77,8 @@ export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader
         { label: 'Rüstung', value: formatArmour(armour) },
         ...(talents.length > 0 ? [{ label: 'Talente', value: talents.join(', ') }] : []),
         ...(spells.length > 0 ? [{ label: 'Zauber', value: spells.join(', ') }] : []),
+        // Not stored in the character data yet (#59); said explicitly so the model asks instead of assuming.
+        { label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' },
       ],
     };
   };

@@ -83,7 +83,14 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
             ...(hero ? { hero } : {}),
           })
         );
-        for await (const text of deps.llm.streamChat(messages)) {
+        let thinking = false;
+        for await (const { kind, text } of deps.llm.streamChat(messages)) {
+          if (kind === 'reasoning') {
+            // The model's deliberation is not shown; the panel only learns that it is thinking.
+            if (!thinking) controller.enqueue(encode({ type: 'thinking' }));
+            thinking = true;
+            continue;
+          }
           controller.enqueue(encode({ type: 'token', text }));
         }
         controller.enqueue(encode({ type: 'done' }));

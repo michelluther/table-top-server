@@ -147,3 +147,21 @@
 .rules-hero dd {
   margin: 0;
 }
+
+.rules-thinking {
+  margin: 0.75rem 0 0;
+  font-style: italic;
+  color: #6b5a44;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rules-thinking {
+    animation: rules-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes rules-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
