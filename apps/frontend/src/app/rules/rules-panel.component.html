@@ -43,6 +43,10 @@
       <p class="rules-error" role="alert">{{ error }}</p>
     }
 
+    @if (thinking) {
+      <p class="rules-thinking" role="status">Denkt nach – die Antwort wird ausgerechnet…</p>
+    }
+
     @if (answer) {
       <div class="rules-answer" aria-live="polite">
         @for (segment of answerSegments; track segment) {

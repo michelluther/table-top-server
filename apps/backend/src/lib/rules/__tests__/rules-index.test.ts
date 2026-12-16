@@ -89,6 +89,16 @@ describe('Rules index', () => {
     );
   });
 
+  it('does not match entries on question words alone', () => {
+    buildRulesIndex(fixture, dbPath);
+    const index = openRulesIndex(dbPath);
+
+    const hits = index.search('Was bewirkt eine Kesselprobe, wie oft und wann?', 3);
+    index.close();
+
+    expect(hits.map((s) => s.section)).toEqual(['1.1']);
+  });
+
   it('names a table without its own bold title after its section', () => {
     buildRulesIndex(fixture, dbPath);
     const index = openRulesIndex(dbPath);

@@ -34,6 +34,8 @@ export class RulesPanelComponent implements OnDestroy {
   hero: RulesHeroDto | null = null;
   error: string | null = null;
   busy = false;
+  /** The model is reasoning before it answers; cleared by the first token. */
+  thinking = false;
 
   private subscription: Subscription | null = null;
 
@@ -74,6 +76,7 @@ export class RulesPanelComponent implements OnDestroy {
     this.hero = null;
     this.error = null;
     this.busy = true;
+    this.thinking = false;
 
     this.subscription = this.rulesService
       .ask(question, this.heroId ?? undefined)
@@ -83,15 +86,24 @@ export class RulesPanelComponent implements OnDestroy {
             this.sources = event.sources;
             this.hero = event.hero ?? null;
           }
-          if (event.type === 'token') this.answer += event.text;
-          if (event.type === 'error') this.error = event.message;
+          if (event.type === 'thinking') this.thinking = true;
+          if (event.type === 'token') {
+            this.thinking = false;
+            this.answer += event.text;
+          }
+          if (event.type === 'error') {
+            this.thinking = false;
+            this.error = event.message;
+          }
         },
         error: (error: Error) => {
           this.error = error.message || 'Die Regelfrage ist fehlgeschlagen.';
           this.busy = false;
+          this.thinking = false;
         },
         complete: () => {
           this.busy = false;
+          this.thinking = false;
         },
       });
   }

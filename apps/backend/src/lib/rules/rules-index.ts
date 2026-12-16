@@ -168,9 +168,29 @@ export function buildRulesIndex(markdown: string, dbPath: string): RulesIndexRep
 /** At most this many rows of one table in the results, so one table can't crowd out the rest. */
 const ROWS_PER_TABLE = 2;
 
-/** Turns free text into an FTS5 query: every word of 3+ letters, prefix-matched, OR-combined. */
+/**
+ * German question and function words: they say how something is asked, not what
+ * it is about, and would otherwise match every entry that happens to contain them.
+ */
+const STOP_WORDS = new Set(
+  `was wie wer wen wem wessen wann warum weshalb wieso weswegen woher wohin womit wofür
+  welche welcher welches welchen welchem der die das den dem des ein eine einer eines einem einen
+  und oder aber auch doch denn ist sind bin bist seid war waren wird wirst werden wurde wurden
+  hat habe hast haben hatte hätte kann kannst können konnte könnte muss musst müssen darf darfst
+  dürfen soll sollst sollen sollte ich mich mir mein meine meiner meines meinem meinen
+  dich dir dein deine deiner deines deinem deinen sie ihr ihre ihm ihn uns euch man sich
+  mit von zum zur bei beim für auf aus vom über unter nach vor durch gegen ohne bis
+  nicht kein keine keinen dann als wenn falls viel viele oft etwa noch schon nur mal genau
+  eigentlich bitte gibt geht hoch`
+    .split(/\s+/)
+    .filter(Boolean)
+);
+
+/** Turns free text into an FTS5 query: every word of 3+ letters that is not a stop word, prefix-matched, OR-combined. */
 function toFtsQuery(question: string): string | null {
-  const words = question.match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  const words = (question.match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(
+    (w) => !STOP_WORDS.has(w.toLocaleLowerCase('de'))
+  );
   if (words.length === 0) return null;
   return words.map((w) => `"${w}"*`).join(' OR ');
 }

@@ -67,6 +67,30 @@ describe('POST /api/rules/ask', () => {
     expect(prompt).not.toContain('Luftschiff');
   });
 
+  it('streams only the answer as tokens, and signals once that the model is thinking', async () => {
+    const llm = createFakeLlm([
+      { kind: 'reasoning', text: 'Erst prüfen, ' },
+      { kind: 'reasoning', text: 'dann rechnen.' },
+      'Drei ',
+      'Kupferwürfel.',
+    ]);
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+
+    const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+    expect(events.map((e) => e.type)).toEqual(['sources', 'thinking', 'token', 'token', 'done']);
+    expect(events.filter((e) => e.type === 'token')).toEqual([
+      { type: 'token', text: 'Drei ' },
+      { type: 'token', text: 'Kupferwürfel.' },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('rechnen');
+  });
+
   it('always hands the conventions and the cheat sheet to the model, whatever the question', async () => {
     const llm = createFakeLlm(['Zehn Schritt.']);
     const handler = createRulesAskHandler({
@@ -197,8 +221,21 @@ describe('POST /api/rules/ask with a hero', () => {
         { label: 'Basiswerte', value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10, FK-Basis 8, MR 7' },
         { label: 'Lebensenergie', value: '30 von 30' },
         { label: 'Rüstung', value: 'keine angelegt' },
+        { label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' },
       ],
     });
+  });
+
+  it('says which hero values are not recorded, so the model asks instead of assuming them', async () => {
+    const llm = createFakeLlm(['Welche Sonderfertigkeiten hat dein Held?']);
+
+    const events = await readEvents(
+      await handlerWith(llm)(ask({ question: 'Wie hoch ist mein Ausweichen?', heroId }))
+    );
+
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    expect(hero?.values).toContainEqual({ label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' });
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Nicht erfasst: Sonderfertigkeiten, Wunden');
   });
 
   it('sends no hero values when the question comes without a hero', async () => {

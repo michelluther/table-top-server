@@ -1,0 +1,114 @@
+/**
+ * Rules evaluation runner tests (seam C).
+ *
+ * Runs made-up questions against the fixture reference; the model is a fake.
+ * The real evaluation set quotes rules and stays local, outside the repo.
+ */
+
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { buildRulesIndex, openRulesIndex } from '../rules-index';
+import { runRulesEvaluation } from '../rules-evaluation';
+import { createHeroContextLoader } from '../hero-context';
+import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
+import { getTestPrisma } from '../../../../tests/helpers/testDb';
+
+const fixture = fs.readFileSync(
+  path.join(__dirname, '../../../../tests/fixtures/rules-reference.md'),
+  'utf8'
+);
+
+describe('Rules evaluation', () => {
+  let dir: string;
+  let dbPath: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-eval-'));
+    dbPath = path.join(dir, 'rules-index.sqlite3');
+    buildRulesIndex(fixture, dbPath);
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('in retrieval mode reports which expected sections were found, without asking the model', async () => {
+    const llm = createFakeLlm(['egal']);
+
+    const report = await runRulesEvaluation({
+      mode: 'retrieval',
+      cases: [
+        { question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] },
+        { question: 'Wie weit trägt ein Rauchtopf?', expectedSections: ['2.4', '2.2'] },
+      ],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(llm.calls).toHaveLength(0);
+    expect(report.hitRate).toBe(0.5);
+    expect(report.results.map((r) => ({ hit: r.hit, missing: r.missingSections }))).toEqual([
+      { hit: true, missing: [] },
+      { hit: false, missing: ['2.2'] },
+    ]);
+    expect(report.results[0].retrievedSections[0]).toBe('1.1');
+  });
+
+  it('in full mode asks the model like the app does and records the answer, thinking and timings', async () => {
+    const llm = createFakeLlm([{ kind: 'reasoning', text: 'Drei Würfel …' }, 'Drei ', 'Kupferwürfel.']);
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [
+        {
+          question: 'Wie funktioniert eine Kesselprobe?',
+          expectedSections: ['1.1'],
+          expectedResult: 'drei Kupferwürfel',
+        },
+      ],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    const [result] = report.results;
+    expect(llm.calls).toHaveLength(1);
+    expect(result).toMatchObject({
+      hit: true,
+      expectedResult: 'drei Kupferwürfel',
+      answer: 'Drei Kupferwürfel.',
+      thought: true,
+      error: null,
+    });
+    expect(result.retrievedSections[0]).toBe('1.1');
+    expect(result.msToFirstToken).toBeGreaterThanOrEqual(0);
+    expect(result.msTotal).toBeGreaterThanOrEqual(result.msToFirstToken ?? 0);
+  });
+
+  it('in full mode records the prompt exactly as the model received it', async () => {
+    const llm = createFakeLlm(['Drei Kupferwürfel.']);
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [{ question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results[0].prompt).toEqual(llm.calls[0]);
+    expect(report.results[0].prompt?.at(-1)?.content).toContain('Wie funktioniert eine Kesselprobe?');
+  });
+});
