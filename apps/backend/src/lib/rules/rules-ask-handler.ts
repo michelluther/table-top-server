@@ -59,8 +59,7 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
 
     let hero: RulesHeroDto | null = null;
     if (heroId !== undefined) {
-      const relevantText = [question, ...sections.map((s) => `${s.heading}\n${s.table ?? ''}\n${s.body}`)].join('\n');
-      hero = await deps.loadHero(heroId, relevantText);
+      hero = await deps.loadHero(heroId);
       if (!hero) {
         return ndjson(
           line({

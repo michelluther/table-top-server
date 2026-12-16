@@ -290,7 +290,7 @@ describe('POST /api/rules/ask with a hero', () => {
     expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Rüstung: RS 3, BE 2 (Lederzeug)');
   });
 
-  it('lists the talents the question or the found sections are about, with value and probe', async () => {
+  it("lists all the hero's talents with value and probe, whatever the question is about", async () => {
     const prisma = getTestPrisma();
     const group = await prisma.dsa_starter_skillgroup.create({
       data: { name: 'B', cost_per_increase: 2, title: 'Spalte B' },
@@ -325,12 +325,12 @@ describe('POST /api/rules/ask with a hero', () => {
     );
 
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
-    expect(hero?.values).toContainEqual({ label: 'Talente', value: 'Laternenkunde 5 (KL/IN/FF)' });
-    expect(JSON.stringify(hero)).not.toContain('Seilkunde');
-    expect(llm.calls[0].map((m) => m.content).join('\n')).not.toContain('Seilkunde');
+    const talents = { label: 'Talente', value: 'Laternenkunde 5 (KL/IN/FF), Seilkunde 9 (KL/IN/FF)' };
+    expect(hero?.values).toContainEqual(talents);
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain(`Talente: ${talents.value}`);
   });
 
-  it("adds a magic user's astral energy and the spells the question is about", async () => {
+  it("adds a magic user's astral energy and all their spells", async () => {
     const prisma = getTestPrisma();
     const mageType = await prisma.dsa_starter_herotype.findFirstOrThrow({ where: { knowsMagic: true } });
     // AE basis (MU 12 + IN 13 + CH 10) / 2 = 17.5 -> 18, +12 modifier = 30; 5 spent
@@ -370,7 +370,6 @@ describe('POST /api/rules/ask with a hero', () => {
 
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
     expect(hero?.values).toContainEqual({ label: 'Astralenergie', value: '25 von 30' });
-    expect(hero?.values).toContainEqual({ label: 'Zauber', value: 'Laternenglanz 7 (KL/IN/CH)' });
-    expect(JSON.stringify(hero)).not.toContain('Nebelwand');
+    expect(hero?.values).toContainEqual({ label: 'Zauber', value: 'Laternenglanz 7 (KL/IN/CH), Nebelwand 3 (KL/IN/CH)' });
   });
 });

@@ -11,10 +11,11 @@ import type { PrismaClient } from '@/generated/prisma/client';
 import { characterAstralEnergy, characterLife } from '@/lib/character-energies';
 
 /**
- * Loads the hero's values. `relevantText` (question and found sections) decides
- * which talents are included: those whose name appears in it.
+ * Loads the hero's values, with all their talents and spells: the same values
+ * whatever the question and the found sections, so answers don't depend on
+ * which talent names happened to appear in the retrieved text.
  */
-export type HeroContextLoader = (heroId: number, relevantText: string) => Promise<RulesHeroDto | null>;
+export type HeroContextLoader = (heroId: number) => Promise<RulesHeroDto | null>;
 
 const round = (value: number) => Math.round(value);
 
@@ -26,7 +27,7 @@ function formatArmour(pieces: { name: string; ruestungs_schutz: number; behinder
 }
 
 export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader {
-  return async (heroId, relevantText) => {
+  return async (heroId) => {
     const hero = await prisma.dsa_starter_character.findUnique({
       where: { id: heroId },
       include: {
@@ -41,16 +42,17 @@ export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader
     const { MU, KL, IN, CH, FF, GE, KO, KK } = hero;
     const life = characterLife(hero);
     const armour = hero.dsa_starter_characterhasarmor.map((a) => a.dsa_starter_armor);
-    const text = relevantText.toLocaleLowerCase('de');
-    const mentioned = (name: string) => text.includes(name.toLocaleLowerCase('de'));
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'de');
     const talents = hero.dsa_starter_actualskill
-      .filter((t) => mentioned(t.dsa_starter_skill.name))
-      .map(({ value, dsa_starter_skill: t }) => `${t.name} ${value} (${t.dice1}/${t.dice2}/${t.dice3})`);
+      .map(({ value, dsa_starter_skill: t }) => ({ name: t.name, text: `${t.name} ${value} (${t.dice1}/${t.dice2}/${t.dice3})` }))
+      .sort(byName)
+      .map((t) => t.text);
     const knowsMagic = hero.dsa_starter_herotype.knowsMagic;
     const astral = characterAstralEnergy(hero, knowsMagic);
     const spells = hero.dsa_starter_actualspellskill
-      .filter((s) => mentioned(s.dsa_starter_spell.name))
-      .map(({ value, dsa_starter_spell: s }) => `${s.name} ${value} (${s.dice1}/${s.dice2}/${s.dice3})`);
+      .map(({ value, dsa_starter_spell: s }) => ({ name: s.name, text: `${s.name} ${value} (${s.dice1}/${s.dice2}/${s.dice3})` }))
+      .sort(byName)
+      .map((s) => s.text);
 
     return {
       id: hero.id,
