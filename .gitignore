@@ -77,3 +77,5 @@ rules-index.sqlite3*
 
 .nx/self-healing
 .nx/migrate-runs
+# Rules evaluation set and results: they quote the rulebook, keep out of the public repo
+rules-eval/
