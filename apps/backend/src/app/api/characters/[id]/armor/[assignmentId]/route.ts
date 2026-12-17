@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { clearSpecialAbilityReferences } from '@/lib/special-abilities';
 
 /**
  * Remove armor from character
@@ -49,6 +50,9 @@ export const DELETE = withAuth(
       await prisma.dsa_starter_characterhasarmor.delete({
         where: { id: armorAssignmentId },
       });
+
+      // SFs that point at this armor (e.g. Rüstungsgewöhnung I) keep existing without it.
+      await clearSpecialAbilityReferences(prisma, characterId, { armorId: existingAssignment.armor_id });
 
       return NextResponse.json({ message: 'Armor removed successfully' });
     } catch (error) {

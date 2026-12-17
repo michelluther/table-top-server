@@ -11,6 +11,11 @@ import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
 import { findEnergyUpdateError, withEnergyTotals } from '@/lib/character-energies';
 import { findBehinderungModifierError } from '@/lib/skill-encumbrance';
+import {
+  HERO_SPECIAL_ABILITY_INCLUDE,
+  mapHeroSpecialAbilityToDto,
+  sortHeroSpecialAbilities,
+} from '@/lib/special-abilities';
 
 /**
  * Get character by ID
@@ -80,6 +85,9 @@ export const GET = withAuth(
             },
           },
           dsa_starter_inventoryitem: true,
+          dsa_starter_characterhasspecialability: {
+            include: HERO_SPECIAL_ABILITY_INCLUDE,
+          },
         },
       });
 
@@ -90,7 +98,13 @@ export const GET = withAuth(
         );
       }
 
-      return NextResponse.json({ character: withEnergyTotals(character) });
+      const { dsa_starter_characterhasspecialability: specialAbilityRows, ...rest } = character;
+      return NextResponse.json({
+        character: {
+          ...withEnergyTotals(rest),
+          specialAbilities: sortHeroSpecialAbilities(specialAbilityRows.map(mapHeroSpecialAbilityToDto)),
+        },
+      });
     } catch (error) {
       console.error('[API] Error fetching character:', error);
       return NextResponse.json(

@@ -90,6 +90,9 @@ export async function clearTestData() {
   // Delete in correct order to respect foreign keys
   await prisma.$transaction([
     prisma.dsa_starter_inventoryitem.deleteMany(),
+    prisma.dsa_starter_characterhasspecialability.deleteMany(),
+    prisma.dsa_starter_specialabilityrequirement.deleteMany(),
+    prisma.dsa_starter_specialability.deleteMany(),
     prisma.dsa_starter_characterhasarmor.deleteMany(),
     prisma.dsa_starter_characterhasweapon.deleteMany(),
     prisma.dsa_starter_weaponskilldistribution.deleteMany(),
