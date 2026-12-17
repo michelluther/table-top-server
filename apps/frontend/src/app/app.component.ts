@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { AdventureService } from './domain/adventure.service';
 import { ArmorService } from './domain/armor.service';
+import { SpecialAbilityService } from './domain/special-ability.service';
 import { AttributeService } from './domain/attribute.service';
 import { HeroService } from './domain/hero.service';
 import { InventoryService } from './domain/inventory.service';
@@ -24,6 +25,7 @@ import { RemoteControlService } from './remote-control/remote-control.service';
     SpellService,
     WeaponService,
     ArmorService,
+    SpecialAbilityService,
     InventoryService,
     RemoteControlReceiverService,
     RemoteControlService,

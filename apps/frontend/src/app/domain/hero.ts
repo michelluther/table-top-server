@@ -15,7 +15,7 @@ import { SkillService } from "./skills.service";
 import { SpellService } from "./spells.service";
 import { Weapon } from './weapon';
 import { WeaponSkillDistribution } from "./weaponSkillDistribution";
-import { CharacterDetailDto } from '@dsa-monorepo/shared-types';
+import { CharacterDetailDto, HeroSpecialAbilityDto } from '@dsa-monorepo/shared-types';
 import {
   lifeEnergy, astralEnergy, EnergyBreakdown,
   effectiveEncumbrance, heroEncumbrance, splitMeleeEncumbrance,
@@ -76,6 +76,9 @@ export class Hero implements Combatant {
 
   /** Signed adjustment to the armour BE: load (+), Rüstungsgewöhnung (–). */
   behinderungModifier = 0;
+
+  /** Sonderfertigkeiten, sorted by group and name. */
+  specialAbilities: HeroSpecialAbilityDto[] = [];
 
   level: number;
 
@@ -187,6 +190,7 @@ export class Hero implements Combatant {
     this.magicEnergyModifier = dataObject.magicEnergyBreakdown?.modifier ?? 0;
     this.magicEnergyBought = dataObject.magicEnergyBreakdown?.bought ?? 0;
     this.behinderungModifier = dataObject.behinderungModifier ?? 0;
+    this.specialAbilities = sortSpecialAbilities(dataObject.specialAbilities ?? []);
     this.magicEnergy_lost = dataObject['magicEnergyLost'] ?? dataObject['magic_energy_lost'];
     this.magieresistenz = dataObject['magieresistenz'];
     this.name = dataObject['name'];
@@ -295,6 +299,11 @@ export class Hero implements Combatant {
       return armorItem.id === armorId;
     })
     this.armor.splice(armorIndex, 1)
+    // As on the server: SFs on this armour piece stay, without it.
+    this.specialAbilities = this.specialAbilities.map(sf =>
+      sf.armorId !== null && sf.armorId == Number(armorId)
+        ? { ...sf, armorId: null, parameterLabel: null, parameterMissing: true }
+        : sf)
   }
 
   getArmorById(armorId: string): Armor {
@@ -443,6 +452,23 @@ export class Hero implements Combatant {
       return weapon.id === weaponId;
     })
     this.weapons.splice(weaponIndex, 1)
+    // As on the server: SFs on this weapon stay, without it.
+    this.specialAbilities = this.specialAbilities.map(sf =>
+      sf.weaponId !== null && sf.weaponId == Number(weaponId)
+        ? { ...sf, weaponId: null, parameterLabel: null, parameterMissing: true }
+        : sf)
+  }
+
+  /** Adds or replaces (same assignment id) one of the hero's SFs. */
+  putSpecialAbility(specialAbility: HeroSpecialAbilityDto): void {
+    this.specialAbilities = sortSpecialAbilities([
+      ...this.specialAbilities.filter(sf => sf.id !== specialAbility.id),
+      specialAbility,
+    ])
+  }
+
+  removeSpecialAbilityById(assignmentId: number): void {
+    this.specialAbilities = this.specialAbilities.filter(sf => sf.id !== assignmentId)
   }
 
   addInventoryItem(inventoryItem: InventoryItem): void {
@@ -634,4 +660,13 @@ export class Hero implements Combatant {
   get fightTexts(): string[]{
     return this.currentWeapon ? [`${this.currentWeapon.name}`, `AT: ${this.currentAttack}, PA: ${this.currentParade}`, `TP: ${this.currentWeaponDamageText}`] : ['keine Waffe gesetzt', 'AT:', 'PA:']
   }
+}
+const SPECIAL_ABILITY_GROUP_ORDER = { allgemein: 0, kampf: 1, magie: 2 };
+
+/** By group, then name, then parameter, as the server sorts them. */
+function sortSpecialAbilities(list: HeroSpecialAbilityDto[]): HeroSpecialAbilityDto[] {
+  return [...list].sort((a, b) =>
+    SPECIAL_ABILITY_GROUP_ORDER[a.group] - SPECIAL_ABILITY_GROUP_ORDER[b.group] ||
+    a.name.localeCompare(b.name, 'de') ||
+    (a.parameterLabel ?? '').localeCompare(b.parameterLabel ?? '', 'de'))
 }
