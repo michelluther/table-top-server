@@ -140,6 +140,7 @@ export function renderReviewPage(
   .missing { color: var(--bad); font-weight: 600; }
   .answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
   .error { color: var(--bad); }
+  .cut-off { color: var(--bad); font-weight: 600; font-size: .85rem; }
   .grade { display: flex; gap: .35rem; flex-wrap: wrap; }
   .grade button { font: inherit; font-size: .85rem; padding: .25rem .7rem; border-radius: 1rem; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
   .grade button[aria-pressed="true"][data-grade="correct"] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
@@ -311,7 +312,9 @@ export function renderReviewPage(
       const comment = el('textarea', { rows: 2, placeholder: 'Kommentar (was fehlt, was ist falsch?)', value: e.comment });
       comment.addEventListener('input', () => { e.comment = comment.value; save(); });
       runsBox.append(el('section', { className: 'run' },
-        el('h3', { textContent: run.label }), facts, answer, prompt,
+        el('h3', { textContent: run.label }), facts, answer,
+        r.cutOff ? el('div', { className: 'cut-off', textContent: '✂ Abgeschnitten: Das Modell hat an der Längengrenze aufgehört, die Antwort ist unvollständig.' }) : null,
+        prompt,
         suggestion, el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
     }
     container.append(el('article', { className: 'question' },

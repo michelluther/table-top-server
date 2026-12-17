@@ -49,7 +49,7 @@
 
     @if (answer) {
       <div class="rules-answer" aria-live="polite">
-        @for (segment of answerSegments; track segment) {
+        @for (segment of answerSegments; track $index) {
           @if (segment.bold) {
             <strong>{{ segment.text }}</strong>
           }
@@ -58,6 +58,13 @@
           }
         }
       </div>
+    }
+
+    @if (cutOff) {
+      <p class="rules-cut-off" role="status">
+        Die Antwort wurde abgeschnitten, sie ist zu lang geworden und unvollständig.
+        Stell eine engere Frage oder teil sie in mehrere auf.
+      </p>
     }
 
     @if (hero) {
