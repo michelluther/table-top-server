@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
+import { clearSpecialAbilityReferences } from '@/lib/special-abilities';
 
 /**
  * Remove weapon from character
@@ -49,6 +50,9 @@ export const DELETE = withAuth(
       await prisma.dsa_starter_characterhasweapon.delete({
         where: { id: weaponAssignmentId },
       });
+
+      // SFs that point at this weapon (e.g. Waffenspezialisierung) keep existing without it.
+      await clearSpecialAbilityReferences(prisma, characterId, { weaponId: existingAssignment.weapon_id });
 
       return NextResponse.json({ message: 'Weapon removed successfully' });
     } catch (error) {

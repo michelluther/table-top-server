@@ -218,6 +218,7 @@ model dsa_starter_armor {
   behinderung                   Int
   weight                        Int                             @default(0)
   dsa_starter_characterhasarmor dsa_starter_characterhasarmor[]
+  dsa_starter_characterhasspecialability dsa_starter_characterhasspecialability[]
 }
 
 model dsa_starter_ascensions {
@@ -286,6 +287,7 @@ model dsa_starter_character {
   dsa_starter_fightparticipation      dsa_starter_fightparticipation[]
   dsa_starter_inventoryitem           dsa_starter_inventoryitem[]
   dsa_starter_weaponskilldistribution dsa_starter_weaponskilldistribution[]
+  dsa_starter_characterhasspecialability dsa_starter_characterhasspecialability[]
 
   @@index([race_id], map: "dsa_starter_character_race_id_277cda59")
   @@index([type_id], map: "dsa_starter_character_type_id_9d42a2dd")
@@ -464,6 +466,8 @@ model dsa_starter_skill {
   basis                               Boolean
   weaponSkill                         Boolean
   dsa_starter_actualskill             dsa_starter_actualskill[]
+  dsa_starter_specialabilityrequirement dsa_starter_specialabilityrequirement[]
+  dsa_starter_characterhasspecialability dsa_starter_characterhasspecialability[]
   dsa_starter_skilltype               dsa_starter_skilltype                 @relation(fields: [type_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   dsa_starter_weapon                  dsa_starter_weapon[]
   dsa_starter_weaponskilldistribution dsa_starter_weaponskilldistribution[]
@@ -528,6 +532,7 @@ model dsa_starter_weapon {
   skill_id                                Int
   weight                                  Int                                       @default(0)
   dsa_starter_characterhasweapon          dsa_starter_characterhasweapon[]
+  dsa_starter_characterhasspecialability  dsa_starter_characterhasspecialability[]
   dsa_starter_nonplayercharacterhasweapon dsa_starter_nonplayercharacterhasweapon[]
   dsa_starter_skill                       dsa_starter_skill                         @relation(fields: [skill_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -594,4 +599,76 @@ model VerificationToken {
 
   @@unique([identifier, token])
   @@map("auth_verification_tokens")
+}
+
+/// Catalog of Sonderfertigkeiten (special abilities) from the DSA 4.1
+/// Basisregelwerk. Facts and numbers only: the repository is public, so no
+/// rule text. Levels (Ausweichen I/II/III ...) are separate entries.
+model dsa_starter_specialability {
+  id                                     Int                                      @id @default(autoincrement())
+  name                                   String                                   @unique
+  /// Name without level or school, matched against rule text (e.g. "Ausweichen" for "Ausweichen II").
+  base_name                              String
+  /// 'allgemein' | 'kampf' | 'magie'
+  group                                  String
+  /// AP cost; null when it varies (e.g. 20 × Aktivierungsfaktor), see ap_cost_note.
+  ap_cost                                Int?
+  /// AP cost of every further instance, if it differs (e.g. Geländekunde 100).
+  ap_cost_further                        Int?
+  ap_cost_note                           String?
+  /// What the SF applies to: 'none' | 'talent' | 'armor' | 'weapon' | 'text' | 'talent_text'.
+  parameter_kind                         String                                   @default("none")
+  /// What to enter for the parameter (e.g. "Gelände", "Spezialgebiet").
+  parameter_hint                         String?
+  /// The lower level this one replaces (e.g. Rüstungsgewöhnung II replaces I).
+  replaces_id                            Int?
+  /// Prerequisites that cannot be checked (e.g. "5 Jahre Aufenthalt").
+  prerequisite_note                      String?
+  replaces                               dsa_starter_specialability?              @relation("SpecialAbilityReplaces", fields: [replaces_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  replaced_by                            dsa_starter_specialability[]             @relation("SpecialAbilityReplaces")
+  requirements                           dsa_starter_specialabilityrequirement[]  @relation("SpecialAbilityRequirements")
+  required_by                            dsa_starter_specialabilityrequirement[]  @relation("RequiredSpecialAbility")
+  dsa_starter_characterhasspecialability dsa_starter_characterhasspecialability[]
+}
+
+/// A checkable prerequisite of a Sonderfertigkeit; all of an SF's rows must be met.
+model dsa_starter_specialabilityrequirement {
+  id                  Int                         @id @default(autoincrement())
+  ability_id          Int
+  /// 'attribute' (MU..KK) | 'basis' (AT, PA, INI, FK) | 'talent' | 'parameter_talent' (TaW of the
+  /// talent the SF is taken for, or of the chosen weapon's talent) | 'ability' (another SF).
+  kind                String
+  /// Attribute or basis value key for 'attribute' and 'basis'.
+  key                 String?
+  skill_id            Int?
+  required_ability_id Int?
+  /// Minimum value; unused for 'ability'.
+  min_value           Int?
+  ability             dsa_starter_specialability  @relation("SpecialAbilityRequirements", fields: [ability_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  required_ability    dsa_starter_specialability? @relation("RequiredSpecialAbility", fields: [required_ability_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  dsa_starter_skill   dsa_starter_skill?          @relation(fields: [skill_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ability_id])
+}
+
+/// A Sonderfertigkeit of a hero, with its parameter if the SF takes one.
+model dsa_starter_characterhasspecialability {
+  id                         Int                        @id @default(autoincrement())
+  character_id               Int
+  ability_id                 Int
+  /// Parameter: a talent (Scharfschütze, Talentspezialisierung ...).
+  skill_id                   Int?
+  /// Parameter: one of the hero's armour pieces (Rüstungsgewöhnung I). Cleared when the hero loses it.
+  armor_id                   Int?
+  /// Parameter: one of the hero's weapons (Waffenspezialisierung). Cleared when the hero loses it.
+  weapon_id                  Int?
+  /// Parameter: free text (Geländekunde: "Wald", Talentspezialisierung: "Tauchen" ...).
+  parameter_text             String?
+  dsa_starter_character      dsa_starter_character      @relation(fields: [character_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  dsa_starter_specialability dsa_starter_specialability @relation(fields: [ability_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  dsa_starter_skill          dsa_starter_skill?         @relation(fields: [skill_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  dsa_starter_armor          dsa_starter_armor?         @relation(fields: [armor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  dsa_starter_weapon         dsa_starter_weapon?        @relation(fields: [weapon_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([character_id])
 }

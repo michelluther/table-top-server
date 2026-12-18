@@ -73,6 +73,8 @@ export interface CharacterDetailDto {
   magicEnergyBreakdown: EnergyBreakdownDto;
   /** Signed adjustment to the armour BE (load +, Rüstungsgewöhnung –). */
   behinderungModifier: number;
+  /** The hero's Sonderfertigkeiten. */
+  specialAbilities: HeroSpecialAbilityDto[];
 
   // Attributes (DSA stats)
   MU: number; // Mut (Courage)
@@ -315,4 +317,48 @@ export interface EncumbranceRuleDto {
   factor: number;
   offset: number;
   note: string | null;
+}
+
+/** A checkable prerequisite of a Sonderfertigkeit. */
+export interface SpecialAbilityRequirementDto {
+  kind: 'attribute' | 'basis' | 'talent' | 'parameter_talent' | 'ability';
+  /** Attribute (MU..KK) or basis value (AT, PA, INI, FK). */
+  key: string | null;
+  skillId: number | null;
+  requiredAbilityId: number | null;
+  minValue: number | null;
+}
+
+/** A catalog entry of a Sonderfertigkeit (GET /api/special-abilities). */
+export interface SpecialAbilityDto {
+  id: number;
+  name: string;
+  baseName: string;
+  group: 'allgemein' | 'kampf' | 'magie';
+  apCost: number | null;
+  apCostFurther: number | null;
+  apCostNote: string | null;
+  parameterKind: 'none' | 'talent' | 'armor' | 'weapon' | 'text' | 'talent_text';
+  parameterHint: string | null;
+  replacesId: number | null;
+  prerequisiteNote: string | null;
+  requirements: SpecialAbilityRequirementDto[];
+}
+
+/** One of a hero's Sonderfertigkeiten, with its parameter. */
+export interface HeroSpecialAbilityDto {
+  /** Id of the hero's assignment, used to change or remove it. */
+  id: number;
+  abilityId: number;
+  name: string;
+  group: 'allgemein' | 'kampf' | 'magie';
+  parameterKind: 'none' | 'talent' | 'armor' | 'weapon' | 'text' | 'talent_text';
+  skillId: number | null;
+  armorId: number | null;
+  weaponId: number | null;
+  parameterText: string | null;
+  /** The parameter as shown, e.g. "Kettenhemd" or "Schwimmen: Tauchen"; null without parameter. */
+  parameterLabel: string | null;
+  /** True when the SF needs an armour piece, weapon or talent and none is set (e.g. it was deleted). */
+  parameterMissing: boolean;
 }
