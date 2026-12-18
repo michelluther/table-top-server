@@ -32,6 +32,11 @@ const recordedLength = fs.readFileSync(
   'utf8'
 );
 
+const recordedJson = fs.readFileSync(
+  path.join(__dirname, '../../../../tests/fixtures/ollama-json-stream.sse'),
+  'utf8'
+);
+
 const config = {
   baseUrl: 'http://ollama',
   model: 'qwen',
@@ -133,4 +138,29 @@ describe('Ollama client', () => {
     const [, init] = fetchMock.mock.calls[0];
     expect(JSON.parse(init.body as string)).toMatchObject({ max_tokens: 900 });
   });
+
+  it('asks for output that follows the given JSON schema, and only when one is given', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse('data: [DONE]\n\n', 64));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createOllamaClient(config);
+    const schema = { type: 'object', properties: { ergebnis: { type: 'string' } }, required: ['ergebnis'] };
+
+    await collect(client.streamChat([{ role: 'user', content: 'Frage' }], { schema }));
+    await collect(client.streamChat([{ role: 'user', content: 'Frage' }]));
+
+    const [withSchema, without] = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string));
+    expect(withSchema.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'antwort', schema } });
+    expect(without).not.toHaveProperty('response_format');
+  });
+
+  it('streams output that follows the schema as answer chunks that join to the JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sseResponse(recordedJson, 53)));
+    const client = createOllamaClient(config);
+
+    const chunks = await collect(client.streamChat([{ role: 'user', content: 'Wie viel ist 17+25?' }], { schema: {} }));
+
+    const output = chunks.map((c) => (c.kind === 'answer' ? c.text : '')).join('');
+    expect(Object.keys(JSON.parse(output))).toEqual(['erklaerung', 'ergebnis', 'quellen']);
+  });
 });
+

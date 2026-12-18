@@ -26,8 +26,14 @@ export interface RulesEvaluationResult extends RulesEvaluationCase {
   /** Expected sections that were neither retrieved nor always included. */
   missingSections: string[];
   hit: boolean;
-  /** Full mode only: the streamed answer, without the model's reasoning. */
+  /** Full mode only: the streamed explanation, without the model's reasoning. */
   answer?: string;
+  /** Full mode only: the result the app shows on top, or null if the answer gave none or could not be read. */
+  result?: string | null;
+  /** Full mode only: cited sections the rules index knows. */
+  citedSections?: string[];
+  /** Full mode only: cited section numbers the rules index does not know. */
+  unknownSections?: string[];
   /** Full mode only: whether the model stopped at the length cap; the answer is then the part so far. */
   cutOff?: boolean;
   /** Full mode only: whether the model reasoned before answering. */
@@ -80,12 +86,20 @@ async function askLikeTheApp(
   let answer = '';
   let thought = false;
   let cutOff = false;
+  let result: string | null = null;
+  let citedSections: string[] = [];
+  let unknownSections: string[] = [];
   let error: string | null = response.ok ? null : `HTTP ${response.status}`;
   let msToFirstToken: number | null = null;
   const onEvent = (event: RulesStreamEvent) => {
     if (event.type === 'sources') sections = event.sources.map((s) => s.section);
     if (event.type === 'thinking') thought = true;
     if (event.type === 'cut-off') cutOff = true;
+    if (event.type === 'result') result = event.text;
+    if (event.type === 'cited') {
+      citedSections = event.sources.map((s) => s.section);
+      unknownSections = event.unknown;
+    }
     if (event.type === 'error') error = event.message;
     if (event.type === 'token') {
       msToFirstToken ??= performance.now() - start;
@@ -105,7 +119,7 @@ async function askLikeTheApp(
     if (buffer.trim()) onEvent(JSON.parse(buffer));
   }
 
-  return { sections, answer, cutOff, thought, error, msToFirstToken, msTotal: performance.now() - start };
+  return { sections, answer, result, citedSections, unknownSections, cutOff, thought, error, msToFirstToken, msTotal: performance.now() - start };
 }
 
 export async function runRulesEvaluation(options: RulesEvaluationOptions): Promise<RulesEvaluationReport> {
@@ -126,9 +140,9 @@ export async function runRulesEvaluation(options: RulesEvaluationOptions): Promi
     // Notes what the model receives, so the GM can check the prompt next to the answer.
     let prompt: ChatMessage[] | undefined;
     const llm: LlmClient = {
-      streamChat(messages) {
+      streamChat(messages, options) {
         prompt = messages;
-        return deps.llm.streamChat(messages);
+        return deps.llm.streamChat(messages, options);
       },
     };
     const handler = createRulesAskHandler({ ...deps, llm });

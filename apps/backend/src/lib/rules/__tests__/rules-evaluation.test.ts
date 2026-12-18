@@ -11,6 +11,7 @@ import os from 'os';
 import path from 'path';
 import { buildRulesIndex, openRulesIndex } from '../rules-index';
 import { runRulesEvaluation } from '../rules-evaluation';
+import { ANSWER_SCHEMA } from '../rules-answer';
 import type { LlmClient } from '../llm-client';
 import { createHeroContextLoader } from '../hero-context';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
@@ -146,6 +147,64 @@ describe('Rules evaluation', () => {
       { answer: 'Ein Luftschiff braucht ', cutOff: true },
     ]);
     expect(report.cutOffCount).toBe(1);
+  });
+
+  it('in full mode records the result the answer gives on top, the sections it cites and the cited ones the index does not know', async () => {
+    const llm = createFakeLlm([
+      '{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": ["1.1", "9.9"]}',
+    ]);
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [{ question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'], expectedResult: 'drei Kupferwürfel' }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results[0]).toMatchObject({
+      answer: 'Drei Kupferwürfel.',
+      result: 'Drei Würfel.',
+      citedSections: ['1.1'],
+      unknownSections: ['9.9'],
+    });
+  });
+
+  it('in full mode records no result for an answer that gives none', async () => {
+    const llm = createFakeLlm(['Drei ', 'Kupferwürfel.']);
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [{ question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results[0]).toMatchObject({ answer: 'Drei Kupferwürfel.', result: null, citedSections: [], unknownSections: [] });
+  });
+
+  it('in full mode asks the model with the same answer schema as the app', async () => {
+    const llm = createFakeLlm(['{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": []}']);
+
+    await runRulesEvaluation({
+      mode: 'full',
+      cases: [{ question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(llm.options[0]?.schema).toEqual(ANSWER_SCHEMA);
   });
 });
 

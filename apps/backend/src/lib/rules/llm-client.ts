@@ -17,6 +17,11 @@ export interface ChatMessage {
  */
 export type LlmChunk = { kind: 'reasoning' | 'answer'; text: string } | { kind: 'cut-off' };
 
+export interface ChatOptions {
+  /** JSON schema the output must follow. */
+  schema?: Record<string, unknown>;
+}
+
 export interface LlmClient {
-  streamChat(messages: ChatMessage[]): AsyncIterable<LlmChunk>;
+  streamChat(messages: ChatMessage[], options?: ChatOptions): AsyncIterable<LlmChunk>;
 }
