@@ -26,6 +26,7 @@ const handleRulesAsk = createRulesAskHandler({
     reasoningEffort: config.reasoningEffort,
     temperature: config.temperature,
     presencePenalty: config.presencePenalty,
+    maxTokens: config.maxTokens,
   }),
   topK: config.topK,
   loadHero: createHeroContextLoader(prisma),

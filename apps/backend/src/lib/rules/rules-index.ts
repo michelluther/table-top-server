@@ -28,6 +28,8 @@ export interface RulesIndex {
   search(question: string, limit: number): RulesSection[];
   /** Sections every answer needs (conventions, cheat sheet), whole and in reference order. */
   alwaysIncluded(): RulesSection[];
+  /** The given section numbers that the index knows, with heading and page, in the given order. */
+  findSections(sections: string[]): Array<Pick<RulesSection, 'section' | 'heading' | 'page'>>;
   close(): void;
 }
 
@@ -202,6 +204,7 @@ export function openRulesIndex(dbPath: string): RulesIndex {
     `SELECT ${columns} FROM rules WHERE rules MATCH ? AND always = 0 ORDER BY bm25(rules) LIMIT ?`
   );
   const always = db.prepare(`SELECT ${columns} FROM rules WHERE always = 1 ORDER BY rowid`);
+  const bySection = db.prepare(`SELECT section, heading, page FROM rules WHERE section = ? ORDER BY rowid LIMIT 1`);
 
   return {
     search(question, limit) {
@@ -224,6 +227,11 @@ export function openRulesIndex(dbPath: string): RulesIndex {
     },
     alwaysIncluded() {
       return always.all() as RulesSection[];
+    },
+    findSections(sections) {
+      return sections
+        .map((s) => bySection.get(s) as Pick<RulesSection, 'section' | 'heading' | 'page'> | undefined)
+        .filter((s) => s !== undefined);
     },
     close() {
       db.close();
