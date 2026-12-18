@@ -21,6 +21,9 @@ export const SPECIAL_ABILITY_EFFECTS = [
   'weapon_specialization',
   'unarmed_technique',
   'talent_specialization',
+  'dodge_1',
+  'dodge_2',
+  'dodge_3',
 ] as const;
 export type SpecialAbilityEffect = (typeof SPECIAL_ABILITY_EFFECTS)[number];
 

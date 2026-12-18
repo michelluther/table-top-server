@@ -34,6 +34,13 @@
             <div class="label">Trefferpunkte:</div>
             {{ hero.currentWeaponDamageText }}
           </li>
+          <li [title]="hero.dodgeExplanation">
+            <div class="label">Ausweichen:</div>
+            {{ hero.dodge.dodge }}
+            @if (hero.dodge.targetedDodge !== null) {
+              <span class="beNote">(gezielt {{ hero.dodge.targetedDodge }})</span>
+            }
+          </li>
           <li>
             <p>Rüstung: {{ hero.armorValue }}</p>
           </li>
@@ -54,6 +61,13 @@
           <li>
             <div class="label">Trefferpunkte:</div>
             {{ hero.currentWeaponDamageText }}
+          </li>
+          <li [title]="hero.dodgeExplanation">
+            <div class="label">Ausweichen:</div>
+            {{ hero.dodge.dodge }}
+            @if (hero.dodge.targetedDodge !== null) {
+              <span class="beNote">(gezielt {{ hero.dodge.targetedDodge }})</span>
+            }
           </li>
           <li>
             <p>Rüstung: {{ hero.armorValue }}</p>
