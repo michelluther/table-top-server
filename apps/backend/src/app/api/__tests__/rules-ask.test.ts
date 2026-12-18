@@ -175,6 +175,111 @@ describe('POST /api/rules/ask', () => {
     expect(getRulesConfig({ RULES_MAX_TOKENS: '900' }).maxTokens).toBe(900);
   });
 
+  describe('answers in the JSON format (explanation, result, sources)', () => {
+    function handlerFor(chunks: Parameters<typeof createFakeLlm>[0]) {
+      const llm = createFakeLlm(chunks);
+      const handler = createRulesAskHandler({
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 1,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      });
+      return { llm, handler };
+    }
+
+    it('asks the model for an explanation, then the result, then the sources', async () => {
+      const { llm, handler } = handlerFor(['{}']);
+
+      await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const schema = llm.options[0]?.schema as { properties: Record<string, unknown>; required: string[] };
+      expect(Object.keys(schema.properties)).toEqual(['erklaerung', 'ergebnis', 'quellen']);
+      expect(schema.required).toEqual(['erklaerung', 'ergebnis', 'quellen']);
+    });
+
+    it('streams only the explanation as tokens, then the result, the cited sections and done', async () => {
+      const { handler } = handlerFor([
+        '{"erklaerung": "Drei ',
+        'Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": ["1.1"]}',
+      ]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.slice(1)).toEqual([
+        { type: 'token', text: 'Drei ' },
+        { type: 'token', text: 'Kupferwürfel.' },
+        { type: 'result', text: 'Drei Würfel.' },
+        { type: 'cited', sources: [{ section: '1.1', heading: 'Kesselprobe', page: 'S. 12' }], unknown: [] },
+        { type: 'done' },
+      ]);
+    });
+
+    it('reassembles the explanation and the result however the output is split, escapes included', async () => {
+      const explanation = 'Erst würfeln,\n dann „zählen“: "drei" \\ fertig.';
+      const output = JSON.stringify({ erklaerung: explanation, ergebnis: 'Drei Würfel.', quellen: ['1.1'] });
+      const { handler } = handlerFor([...output]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const tokens = events.filter((e) => e.type === 'token').map((e) => (e as { text: string }).text);
+      expect(tokens.join('')).toBe(explanation);
+      expect(events).toContainEqual({ type: 'result', text: 'Drei Würfel.' });
+    });
+
+    it('sends no result when the model gives none, and keeps the explanation', async () => {
+      const { handler } = handlerFor(['{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "", "quellen": ["1.1"]}']);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.map((e) => e.type)).toEqual(['sources', 'token', 'cited', 'done']);
+      expect(events[1]).toEqual({ type: 'token', text: 'Drei Kupferwürfel.' });
+    });
+
+    it('keeps the explanation so far when the answer is cut off inside the JSON, without result or sources', async () => {
+      const { handler } = handlerFor(['{"erklaerung": "Drei Kupfer', { kind: 'cut-off' }]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.slice(1)).toEqual([
+        { type: 'token', text: 'Drei Kupfer' },
+        { type: 'cut-off' },
+        { type: 'done' },
+      ]);
+    });
+
+    it("reads Ollama's own JSON output (line breaks, indentation) as it was recorded", async () => {
+      // The answer chunks of a recorded stream, so the fake output cannot drift from the real shape.
+      const recorded = fs
+        .readFileSync(path.join(__dirname, '../../../../tests/fixtures/ollama-json-stream.sse'), 'utf8')
+        .split('\n')
+        .filter((line) => line.startsWith('data: {'))
+        .map((line) => JSON.parse(line.slice('data: '.length)).choices[0].delta.content as string)
+        .filter(Boolean);
+      const { handler } = handlerFor(recorded);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const explanation = events.filter((e) => e.type === 'token').map((e) => (e as { text: string }).text).join('');
+      expect(explanation).toMatch(/^Um die Summe von 17 und 25 zu berechnen, .* das Endergebnis\.$/);
+      expect(events).toContainEqual({ type: 'result', text: ',42' });
+      expect(events).toContainEqual({ type: 'cited', sources: [], unknown: [] });
+    });
+
+    it('lists only cited sections the rules index knows, and reports the others as unknown', async () => {
+      const { handler } = handlerFor([
+        '{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": ["Abschnitt 1.1", "9.9"]}',
+      ]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events).toContainEqual({
+        type: 'cited',
+        sources: [{ section: '1.1', heading: 'Kesselprobe', page: 'S. 12' }],
+        unknown: ['9.9'],
+      });
+    });
+  });
+
   it.each([
     ['an empty question', { question: '' }],
     ['a question of only spaces', { question: '   ' }],

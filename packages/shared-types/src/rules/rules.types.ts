@@ -37,9 +37,11 @@ export type RulesErrorCode = 'unknown_hero';
 
 /**
  * Events of the streamed response, sent as newline-delimited JSON
- * in the order: sources, thinking (once, if the model reasons first),
- * token…, cut-off (only if the model stopped at the length cap, so the
- * answer is incomplete), done. A question that cannot be answered ends with a single
+ * in the order: sources (the retrieved sections), thinking (once, if the
+ * model reasons first), token… (the explanation), cut-off (only if the model
+ * stopped at the length cap, so the answer is incomplete), result (the
+ * answer in a sentence, if the model gave one), cited (the sections the
+ * answer cites, if it could be read), done. A question that cannot be answered ends with a single
  * error event instead.
  */
 export type RulesStreamEvent =
@@ -47,5 +49,8 @@ export type RulesStreamEvent =
   | { type: 'thinking' }
   | { type: 'token'; text: string }
   | { type: 'cut-off' }
+  | { type: 'result'; text: string }
+  /** Cited sections the rules index knows; `unknown` lists cited numbers it does not. */
+  | { type: 'cited'; sources: RulesSourceDto[]; unknown: string[] }
   | { type: 'done' }
   | { type: 'error'; code: RulesErrorCode; message: string };

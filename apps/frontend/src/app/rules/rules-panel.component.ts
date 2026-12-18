@@ -39,6 +39,10 @@ export class RulesPanelComponent implements OnDestroy {
   thinking = false;
   /** The model stopped at the length cap: the answer shown is incomplete. */
   cutOff = false;
+  /** The answer in a sentence, shown above the explanation; null until it arrives or if there is none. */
+  result: string | null = null;
+  /** The sources listed are the ones the answer cites, not all retrieved ones. */
+  sourcesCited = false;
 
   private subscription: Subscription | null = null;
 
@@ -81,6 +85,8 @@ export class RulesPanelComponent implements OnDestroy {
     this.busy = true;
     this.thinking = false;
     this.cutOff = false;
+    this.result = null;
+    this.sourcesCited = false;
 
     this.subscription = this.rulesService
       .ask(question, this.heroId ?? undefined)
@@ -96,6 +102,12 @@ export class RulesPanelComponent implements OnDestroy {
             this.answer += event.text;
           }
           if (event.type === 'cut-off') this.cutOff = true;
+          if (event.type === 'result') this.result = event.text;
+          // An answer that cites nothing keeps the retrieved sections, so the player still sees where to look.
+          if (event.type === 'cited' && event.sources.length) {
+            this.sources = event.sources;
+            this.sourcesCited = true;
+          }
           if (event.type === 'error') {
             this.thinking = false;
             this.error = event.message;

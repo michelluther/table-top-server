@@ -141,6 +141,11 @@ export function renderReviewPage(
   .answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
   .error { color: var(--bad); }
   .cut-off { color: var(--bad); font-weight: 600; font-size: .85rem; }
+  .result { border: 1px solid var(--line); border-radius: .35rem; padding: .4rem .6rem; display: grid; gap: .2rem; }
+  .result .label { color: var(--muted); font-size: .8rem; }
+  .result.missing { color: var(--muted); font-style: italic; }
+  .cited { font-size: .82rem; color: var(--muted); }
+  .cited .unknown { color: var(--bad); }
   .grade { display: flex; gap: .35rem; flex-wrap: wrap; }
   .grade button { font: inherit; font-size: .85rem; padding: .25rem .7rem; border-radius: 1rem; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
   .grade button[aria-pressed="true"][data-grade="correct"] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
@@ -312,8 +317,18 @@ export function renderReviewPage(
       const comment = el('textarea', { rows: 2, placeholder: 'Kommentar (was fehlt, was ist falsch?)', value: e.comment });
       comment.addEventListener('input', () => { e.comment = comment.value; save(); });
       runsBox.append(el('section', { className: 'run' },
-        el('h3', { textContent: run.label }), facts, answer,
+        el('h3', { textContent: run.label }), facts,
+        r.result === undefined
+          ? null
+          : r.result
+            ? el('div', { className: 'result' }, el('span', { className: 'label', textContent: 'Ergebnis (oben in der App)' }), el('b', { textContent: r.result }))
+            : el('div', { className: 'result missing', textContent: 'Kein Ergebnis oben – die App zeigt nur die Erklärung.' }),
+        answer,
         r.cutOff ? el('div', { className: 'cut-off', textContent: '✂ Abgeschnitten: Das Modell hat an der Längengrenze aufgehört, die Antwort ist unvollständig.' }) : null,
+        r.citedSections === undefined
+          ? null
+          : el('div', { className: 'cited' }, 'Zitiert: ' + (r.citedSections.join(', ') || '–'),
+              r.unknownSections?.length ? el('span', { className: 'unknown', textContent: ' · unbekannt, nicht angezeigt: ' + r.unknownSections.join(', ') }) : null),
         prompt,
         suggestion, el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
     }

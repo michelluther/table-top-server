@@ -5,13 +5,15 @@
  * "data: [DONE]"). A reasoning model sends its thinking in `delta.reasoning`
  * and the answer in `delta.content`; both are yielded, marked by kind.
  * reasoning_effort "none" turns thinking off, so answers start right away.
+ * A JSON schema in the options is sent as response_format, so Ollama only lets
+ * the model produce output that follows it.
  * The answer length is capped by max_tokens; a stream that stops there carries
  * finish_reason "length" in its last chunk and ends with a cut-off chunk.
  * Sampling is always sent: the model's own defaults are tuned for chat
  * (high temperature, penalty on repeated tokens), which hurts calculations.
  */
 
-import type { ChatMessage, LlmChunk, LlmClient } from './llm-client';
+import type { ChatMessage, ChatOptions, LlmChunk, LlmClient } from './llm-client';
 
 export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high';
 
@@ -28,7 +30,7 @@ export interface OllamaClientConfig {
 
 export function createOllamaClient(config: OllamaClientConfig): LlmClient {
   return {
-    async *streamChat(messages: ChatMessage[]): AsyncIterable<LlmChunk> {
+    async *streamChat(messages: ChatMessage[], options?: ChatOptions): AsyncIterable<LlmChunk> {
       const response = await fetch(`${config.baseUrl}/v1/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -40,6 +42,9 @@ export function createOllamaClient(config: OllamaClientConfig): LlmClient {
           temperature: config.temperature,
           presence_penalty: config.presencePenalty,
           max_tokens: config.maxTokens,
+          ...(options?.schema
+            ? { response_format: { type: 'json_schema', json_schema: { name: 'antwort', schema: options.schema } } }
+            : {}),
         }),
       });
       if (!response.ok || !response.body) {

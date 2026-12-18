@@ -86,6 +86,31 @@
   color: #a1260d;
 }
 
+.rules-result,
+.rules-result-pending {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.35rem;
+}
+
+.rules-result {
+  display: grid;
+  gap: 0.2rem;
+  border: 2px solid #2f6f3e;
+  background: #eef6ef;
+}
+
+.rules-result-label {
+  font-size: 0.8rem;
+  color: #2f6f3e;
+}
+
+.rules-result-pending {
+  border: 2px dashed #b9b9b9;
+  color: #6b6b6b;
+  font-size: 0.9rem;
+}
+
 .rules-cut-off {
   margin: 0.5rem 0 0;
   padding: 0.5rem 0.75rem;
