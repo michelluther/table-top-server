@@ -17,6 +17,11 @@
             {{ skill.value - skill.conditionalPenalty }})</span
           >
         }
+        @for (specialization of skill.specializations; track specialization.field) {
+          <span class="beNote" title="Talentspezialisierung: effektiver TaW +2 im Spezialgebiet"
+            >({{ specialization.field }}: {{ specialization.value }})</span
+          >
+        }
       </div>
       @if (skillGroup.hasAttackParade) {
         <div class="fightDices">
@@ -26,11 +31,17 @@
             @if (skill.attackEncumbrance > 0) {
               <span class="beNote">(−{{ skill.attackEncumbrance }} BE)</span>
             }
+            @if (skill.unarmedTechniqueBonus > 0) {
+              <span class="beNote">(+{{ skill.unarmedTechniqueBonus }} {{ skill.unarmedTechniqueName }})</span>
+            }
           </div>
           <div class="fightDice">
             PA: {{ skill.getParade() }}
             @if (skill.paradeEncumbrance > 0) {
               <span class="beNote">(−{{ skill.paradeEncumbrance }} BE)</span>
+            }
+            @if (skill.unarmedTechniqueBonus > 0) {
+              <span class="beNote">(+{{ skill.unarmedTechniqueBonus }} {{ skill.unarmedTechniqueName }})</span>
             }
           </div>
         </div>

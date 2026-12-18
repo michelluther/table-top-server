@@ -319,6 +319,15 @@ export interface EncumbranceRuleDto {
   note: string | null;
 }
 
+/** Calculated SF effects; see special-ability-effects in @dsa-monorepo/constants. */
+export type SpecialAbilityEffectDto =
+  | 'armor_familiarity_1'
+  | 'armor_familiarity_2'
+  | 'combat_reflexes'
+  | 'weapon_specialization'
+  | 'unarmed_technique'
+  | 'talent_specialization';
+
 /** A checkable prerequisite of a Sonderfertigkeit. */
 export interface SpecialAbilityRequirementDto {
   kind: 'attribute' | 'basis' | 'talent' | 'parameter_talent' | 'ability';
@@ -342,6 +351,10 @@ export interface SpecialAbilityDto {
   parameterHint: string | null;
   replacesId: number | null;
   prerequisiteNote: string | null;
+  /** What the app calculates from it; null for SFs it only records. */
+  effect: SpecialAbilityEffectDto | null;
+  /** The talent an 'unarmed_technique' improves (Raufen, Ringen). */
+  effectSkillId: number | null;
   requirements: SpecialAbilityRequirementDto[];
 }
 
@@ -353,6 +366,10 @@ export interface HeroSpecialAbilityDto {
   name: string;
   group: 'allgemein' | 'kampf' | 'magie';
   parameterKind: 'none' | 'talent' | 'armor' | 'weapon' | 'text' | 'talent_text';
+  /** What the app calculates from it; null for SFs it only records. */
+  effect: SpecialAbilityEffectDto | null;
+  /** The talent an 'unarmed_technique' improves (Raufen, Ringen). */
+  effectSkillId: number | null;
   skillId: number | null;
   armorId: number | null;
   weaponId: number | null;

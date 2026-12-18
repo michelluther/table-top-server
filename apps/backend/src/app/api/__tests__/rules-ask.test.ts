@@ -332,6 +332,7 @@ describe('POST /api/rules/ask with a hero', () => {
     await prisma.dsa_starter_characterhasarmor.create({
       data: { character_id: heroId, armor_id: armour.id, isEquipped: true, isCarried: true },
     });
+    return armour;
   }
 
   async function giveSkill(
@@ -366,7 +367,80 @@ describe('POST /api/rules/ask with a hero', () => {
       },
     });
     await prisma.dsa_starter_actualskill.create({ data: { character_id: heroId, skill_id: skill.id, value } });
+    return skill;
   }
+
+  /** Gives the hero a catalog SF with an effect the app calculates. */
+  async function giveSf(
+    name: string,
+    effect: string | null,
+    parameter: { armor_id?: number; weapon_id?: number; skill_id?: number; parameter_text?: string } = {},
+    effectSkillId: number | null = null
+  ) {
+    const prisma = getTestPrisma();
+    const ability = await prisma.dsa_starter_specialability.create({
+      data: { name, base_name: name.replace(/^Waffenlose Kampftechnik: /, '').replace(/ I+$/, ''), group: 'kampf', effect, effect_skill_id: effectSkillId },
+    });
+    await prisma.dsa_starter_characterhasspecialability.create({
+      data: { character_id: heroId, ability_id: ability.id, ...parameter },
+    });
+  }
+
+  it('takes Rüstungsgewöhnung off the BE and adds Kampfreflexe to the INI, without naming them', async () => {
+    const armour = await wearArmour(3);
+    await giveSf('Rüstungsgewöhnung I', 'armor_familiarity_1', { armor_id: armour.id });
+    await giveSf('Kampfreflexe', 'combat_reflexes');
+    await giveSf('Finte', null);
+
+    const { values, prompt } = await heroValuesFor('Wie hoch ist meine Initiative?');
+
+    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 2 (Lederzeug)' });
+    expect(values).toContainEqual({
+      label: 'Basiswerte',
+      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 2 und Kampfreflexe: 12), FK-Basis 8, MR 7',
+    });
+    expect(values).toContainEqual({ label: 'Sonderfertigkeiten', value: 'Finte' });
+    expect(prompt).not.toContain('Rüstungsgewöhnung');
+  });
+
+  it('says when Kampfreflexe rests above BE 4, and leaves out the SF line when all SFs are in the values', async () => {
+    await wearArmour(5);
+    await giveSf('Kampfreflexe', 'combat_reflexes');
+
+    const { values } = await heroValuesFor('Wie hoch ist meine Initiative?');
+
+    expect(values).toContainEqual({
+      label: 'Basiswerte',
+      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 5: 5; Kampfreflexe ruht bei BE über 4), FK-Basis 8, MR 7',
+    });
+    expect(values.map((v) => v.label)).not.toContain('Sonderfertigkeiten');
+  });
+
+  it('adds weapon and talent specialisations and unarmed techniques to the talents', async () => {
+    const prisma = getTestPrisma();
+    const schwerter = await giveSkill(1, 'Schwerter', 10, { be_mode: 'none' });
+    const raufen = await giveSkill(1, 'Raufen', 7, { be_mode: 'none' });
+    const schwimmen = await giveSkill(2, 'Schwimmen', 6, { be_mode: 'none' });
+    const langschwert = await prisma.dsa_starter_weapon.create({
+      data: { name: 'Langschwert', skill_id: schwerter.id, hit_dices: 1, hit_add_points: 4, hit_extra_from_kk: 14 },
+    });
+    await prisma.dsa_starter_characterhasweapon.create({ data: { character_id: heroId, weapon_id: langschwert.id } });
+    await giveSf('Waffenspezialisierung', 'weapon_specialization', { weapon_id: langschwert.id });
+    await giveSf('Waffenlose Kampftechnik: Hammerfaust', 'unarmed_technique', {}, raufen.id);
+    await giveSf('Talentspezialisierung', 'talent_specialization', { skill_id: schwimmen.id, parameter_text: 'Tauchen' });
+
+    const { values } = await heroValuesFor('Wie gut kämpfe ich?');
+
+    expect(values).toContainEqual({
+      label: 'Talente',
+      value:
+        'Raufen 7 – AT/PA +1 (Hammerfaust), ' +
+        'Schwerter 10 – mit Langschwert AT/PA +1 (Waffenspezialisierung), ' +
+        'Schwimmen 6 (MU/GE/KK) – Spezialisierung Tauchen: effektiver TaW 8',
+    });
+    // Hammerfaust does more than AT/PA +1, so it stays named.
+    expect(values).toContainEqual({ label: 'Sonderfertigkeiten', value: 'Waffenlose Kampftechnik: Hammerfaust' });
+  });
 
   async function heroValuesFor(question: string) {
     const llm = createFakeLlm(['Ok.']);
@@ -381,7 +455,7 @@ describe('POST /api/rules/ask with a hero', () => {
 
     const { values } = await heroValuesFor('Wie stark behindert mich meine Rüstung?');
 
-    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 3 (Lederzeug; Rüstung BE 2, Anpassung +1)' });
+    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 3 (Lederzeug; Rüstung BE 2, Last/Sonstiges +1)' });
   });
 
   it("gives a talent's effective value after its eBE, so the model need not apply the BE itself", async () => {

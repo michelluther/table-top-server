@@ -468,6 +468,7 @@ model dsa_starter_skill {
   dsa_starter_actualskill             dsa_starter_actualskill[]
   dsa_starter_specialabilityrequirement dsa_starter_specialabilityrequirement[]
   dsa_starter_characterhasspecialability dsa_starter_characterhasspecialability[]
+  specialabilities_improving            dsa_starter_specialability[]           @relation("SpecialAbilityEffectSkill")
   dsa_starter_skilltype               dsa_starter_skilltype                 @relation(fields: [type_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   dsa_starter_weapon                  dsa_starter_weapon[]
   dsa_starter_weaponskilldistribution dsa_starter_weaponskilldistribution[]
@@ -624,6 +625,12 @@ model dsa_starter_specialability {
   replaces_id                            Int?
   /// Prerequisites that cannot be checked (e.g. "5 Jahre Aufenthalt").
   prerequisite_note                      String?
+  /// What the app calculates from the SF, if anything: 'armor_familiarity_1' | 'armor_familiarity_2' |
+  /// 'combat_reflexes' | 'weapon_specialization' | 'unarmed_technique' | 'talent_specialization'.
+  effect                                 String?
+  /// The talent an 'unarmed_technique' improves (Raufen for Hammerfaust, Ringen for Unauer Schule).
+  effect_skill_id                        Int?
+  effect_skill                           dsa_starter_skill?                       @relation("SpecialAbilityEffectSkill", fields: [effect_skill_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   replaces                               dsa_starter_specialability?              @relation("SpecialAbilityReplaces", fields: [replaces_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   replaced_by                            dsa_starter_specialability[]             @relation("SpecialAbilityReplaces")
   requirements                           dsa_starter_specialabilityrequirement[]  @relation("SpecialAbilityRequirements")

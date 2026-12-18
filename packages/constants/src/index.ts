@@ -442,3 +442,4 @@ export {};
 export * from './derived-energies';
 export * from './encumbrance';
 export * from './special-abilities';
+export * from './special-ability-effects';
