@@ -98,6 +98,13 @@
           </div>
         </div>
       }
+      <div class="currentValues flex-item flex-row" [title]="hero.dodgeExplanation">
+        <label>Ausweichen:&nbsp;</label><span class="currentValue"> {{ hero.dodge.dodge }}</span>
+        @if (hero.dodge.targetedDodge !== null) {
+          <span>&nbsp;· gezielt&nbsp;</span><span class="currentValue">{{ hero.dodge.targetedDodge }}</span>
+        }
+        <span class="beNote">(je weiterer Gegner −2, ab 4 Gegnern unmöglich)</span>
+      </div>
       <div class="currentValues flex-item flex-row">
         <label>Rüstungsschutz:&nbsp;</label
         ><span class="currentValue"> {{ hero.armorValue }}</span>

@@ -22,6 +22,7 @@ import {
   armorFamiliarityReduction, familiarArmorEncumbrance, combatReflexesBonus, hasCombatReflexes,
   isSpecializedIn, unarmedTechniqueBonus, talentSpecializations,
   WEAPON_SPECIALIZATION_MELEE_BONUS, WEAPON_SPECIALIZATION_RANGED_BONUS,
+  dodgeValues, DodgeValues,
 } from '@dsa-monorepo/constants';
 
 export class Hero implements Combatant {
@@ -391,6 +392,30 @@ export class Hero implements Combatant {
   /** INI basis less the full BE (not eBE), plus Kampfreflexe, as rolled at the start of a fight. */
   get combatInitiativeBasis(): number {
     return this.initiative - this.behinderung + this.combatReflexesBonus
+  }
+
+  /**
+   * Ausweichen and Gezieltes Ausweichen with one opponent: PA-Basis –2 (–4)
+   * – BE + Ausweichen I/II/III + Akrobatik. Computed on read, so it follows
+   * armour, load, SFs and the Akrobatik TaW.
+   */
+  get dodge(): DodgeValues {
+    const acrobatics = this.skills?.find(skill => skill.getSkill().name === 'Akrobatik')
+    return dodgeValues({
+      paradeBasis: this.parade_basis,
+      be: this.behinderung,
+      abilities: this.specialAbilities,
+      acrobaticsValue: acrobatics?.value ?? 0,
+    })
+  }
+
+  /** How the Ausweichen value comes about, for a tooltip. */
+  get dodgeExplanation(): string {
+    const { levelBonus, acrobaticsBonus } = this.dodge
+    const parts = [`PA-Basis ${this.parade_basis}`, '−2 (gezielt −4)', `− BE ${this.behinderung}`]
+    if (levelBonus > 0) parts.push(`+${levelBonus} SF Ausweichen`)
+    if (acrobaticsBonus > 0) parts.push(`+${acrobaticsBonus} Akrobatik`)
+    return `${parts.join(' ')}. Je weiterer Gegner −2, ab 4 Gegnern (umstellt) kein Ausweichen.`
   }
 
   /** AT/PA bonus of Hammerfaust or Unauer Schule for this talent (Raufen, Ringen). */

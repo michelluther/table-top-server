@@ -326,7 +326,10 @@ export type SpecialAbilityEffectDto =
   | 'combat_reflexes'
   | 'weapon_specialization'
   | 'unarmed_technique'
-  | 'talent_specialization';
+  | 'talent_specialization'
+  | 'dodge_1'
+  | 'dodge_2'
+  | 'dodge_3';
 
 /** A checkable prerequisite of a Sonderfertigkeit. */
 export interface SpecialAbilityRequirementDto {

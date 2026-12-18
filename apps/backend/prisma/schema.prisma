@@ -626,7 +626,8 @@ model dsa_starter_specialability {
   /// Prerequisites that cannot be checked (e.g. "5 Jahre Aufenthalt").
   prerequisite_note                      String?
   /// What the app calculates from the SF, if anything: 'armor_familiarity_1' | 'armor_familiarity_2' |
-  /// 'combat_reflexes' | 'weapon_specialization' | 'unarmed_technique' | 'talent_specialization'.
+  /// 'combat_reflexes' | 'weapon_specialization' | 'unarmed_technique' | 'talent_specialization' |
+  /// 'dodge_1' | 'dodge_2' | 'dodge_3' (Ausweichen I/II/III).
   effect                                 String?
   /// The talent an 'unarmed_technique' improves (Raufen for Hammerfaust, Ringen for Unauer Schule).
   effect_skill_id                        Int?
