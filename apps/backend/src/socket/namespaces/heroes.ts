@@ -14,6 +14,14 @@ import type { WebSocketMessage } from '@dsa-monorepo/shared-types';
 import { prisma } from '@/lib/prisma';
 import { buyEnergy } from '@/lib/buy-energy';
 import { findBehinderungModifierError } from '@/lib/skill-encumbrance';
+import {
+  SpecialAbilityError,
+  addSpecialAbility,
+  clearSpecialAbilityReferences,
+  removeSpecialAbility,
+  setSpecialAbilityParameter,
+} from '@/lib/special-abilities';
+import type { SpecialAbilityParameter } from '@dsa-monorepo/constants';
 
 /**
  * Setup the /heroes namespace with all event handlers
@@ -245,6 +253,8 @@ export function setupHeroesNamespace(namespace: Namespace): void {
             weapon_id: data.weaponId,
           },
         });
+        // SFs pointing at the weapon (Waffenspezialisierung) keep existing without it.
+        await clearSpecialAbilityReferences(prisma, data.heroId, { weaponId: data.weaponId });
 
         await prisma.dsa_starter_weapon.delete({
           where: { id: data.weaponId },
@@ -295,6 +305,8 @@ export function setupHeroesNamespace(namespace: Namespace): void {
             armor_id: data.armorId,
           },
         });
+        // SFs pointing at the armour (Rüstungsgewöhnung I) keep existing without it.
+        await clearSpecialAbilityReferences(prisma, data.heroId, { armorId: data.armorId });
 
         await prisma.dsa_starter_armor.delete({
           where: { id: data.armorId },
@@ -345,6 +357,47 @@ export function setupHeroesNamespace(namespace: Namespace): void {
         socket.emit('error', {
           message: error instanceof Error ? error.message : 'Failed to buy energy',
         });
+      }
+    });
+
+    // Sonderfertigkeiten: record one the hero already has (no AP, no prerequisite
+    // check), point it at another parameter, or remove it. Refusals carry a
+    // userMessage for the player.
+    const emitSpecialAbilityError = (error: unknown, fallback: string) => {
+      console.error(`[/heroes] ${fallback}:`, error);
+      socket.emit('error', {
+        message: error instanceof Error ? error.message : fallback,
+        ...(error instanceof SpecialAbilityError ? { userMessage: error.message } : {}),
+      });
+    };
+
+    socket.on('addSpecialAbility', async (data: { heroId: number; abilityId: number; parameter?: SpecialAbilityParameter }) => {
+      try {
+        const specialAbility = await addSpecialAbility(prisma, data.heroId, data.abilityId, data.parameter ?? {});
+        namespace.to('heroes').emit('hero_update', { type: 'addSpecialAbility', heroId: data.heroId, specialAbility });
+        console.log(`[/heroes] SF ${specialAbility.name} recorded for character ${data.heroId}`);
+      } catch (error) {
+        emitSpecialAbilityError(error, 'Failed to add special ability');
+      }
+    });
+
+    socket.on('setSpecialAbilityParameter', async (data: { heroId: number; assignmentId: number; parameter: SpecialAbilityParameter }) => {
+      try {
+        const specialAbility = await setSpecialAbilityParameter(prisma, data.heroId, data.assignmentId, data.parameter ?? {});
+        namespace.to('heroes').emit('hero_update', { type: 'setSpecialAbilityParameter', heroId: data.heroId, specialAbility });
+        console.log(`[/heroes] SF ${specialAbility.name} of character ${data.heroId} now applies to ${specialAbility.parameterLabel}`);
+      } catch (error) {
+        emitSpecialAbilityError(error, 'Failed to change special ability');
+      }
+    });
+
+    socket.on('removeSpecialAbility', async (data: { heroId: number; assignmentId: number }) => {
+      try {
+        await removeSpecialAbility(prisma, data.heroId, data.assignmentId);
+        namespace.to('heroes').emit('hero_update', { type: 'removeSpecialAbility', heroId: data.heroId, assignmentId: data.assignmentId });
+        console.log(`[/heroes] SF ${data.assignmentId} removed from character ${data.heroId}`);
+      } catch (error) {
+        emitSpecialAbilityError(error, 'Failed to remove special ability');
       }
     });
 

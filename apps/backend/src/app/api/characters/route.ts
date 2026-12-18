@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
 import { mapCharacterToDetailDto } from '@/lib/mappers/character.mapper';
+import { HERO_SPECIAL_ABILITY_INCLUDE } from '@/lib/special-abilities';
 
 /**
  * Get all hero characters
@@ -38,6 +39,9 @@ export const GET = withAuth(async (request: NextRequest) => {
           include: {
             dsa_starter_armor: true,
           },
+        },
+        dsa_starter_characterhasspecialability: {
+          include: HERO_SPECIAL_ABILITY_INCLUDE,
         },
       },
       orderBy: {

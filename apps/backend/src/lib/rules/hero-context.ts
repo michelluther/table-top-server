@@ -6,12 +6,17 @@
  * exactly which values were used.
  */
 
-import type { RulesHeroDto } from '@dsa-monorepo/shared-types';
+import type { HeroSpecialAbilityDto, RulesHeroDto } from '@dsa-monorepo/shared-types';
 import type { PrismaClient } from '@/generated/prisma/client';
 import { characterAstralEnergy, characterLife } from '@/lib/character-energies';
+import {
+  HERO_SPECIAL_ABILITY_INCLUDE,
+  mapHeroSpecialAbilityToDto,
+  sortHeroSpecialAbilities,
+} from '@/lib/special-abilities';
 
 /**
- * Loads the hero's values, with all their talents and spells: the same values
+ * Loads the hero's values, with all their talents, spells and Sonderfertigkeiten: the same values
  * whatever the question and the found sections, so answers don't depend on
  * which talent names happened to appear in the retrieved text.
  */
@@ -26,6 +31,19 @@ function formatArmour(pieces: { name: string; ruestungs_schutz: number; behinder
   return `RS ${rs}, BE ${be} (${pieces.map((p) => p.name).join(', ')})`;
 }
 
+const MISSING_PARAMETER: Partial<Record<HeroSpecialAbilityDto['parameterKind'], string>> = {
+  armor: 'kein Rüstungsstück gewählt',
+  weapon: 'keine Waffe gewählt',
+  talent: 'kein Talent gewählt',
+  talent_text: 'kein Talent gewählt',
+};
+
+/** "Finte", "Rüstungsgewöhnung I (Kettenhemd)", "Waffenspezialisierung (keine Waffe gewählt)". */
+function formatSpecialAbility(sf: HeroSpecialAbilityDto): string {
+  if (sf.parameterMissing) return `${sf.name} (${MISSING_PARAMETER[sf.parameterKind]})`;
+  return sf.parameterLabel ? `${sf.name} (${sf.parameterLabel})` : sf.name;
+}
+
 export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader {
   return async (heroId) => {
     const hero = await prisma.dsa_starter_character.findUnique({
@@ -35,6 +53,7 @@ export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader
         dsa_starter_actualskill: { include: { dsa_starter_skill: true } },
         dsa_starter_actualspellskill: { include: { dsa_starter_spell: true } },
         dsa_starter_herotype: true,
+        dsa_starter_characterhasspecialability: { include: HERO_SPECIAL_ABILITY_INCLUDE },
       },
     });
     if (!hero) return null;
@@ -53,6 +72,10 @@ export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader
       .map(({ value, dsa_starter_spell: s }) => ({ name: s.name, text: `${s.name} ${value} (${s.dice1}/${s.dice2}/${s.dice3})` }))
       .sort(byName)
       .map((s) => s.text);
+    // "Rüstungsgewöhnung I (Kettenhemd)"; an SF whose armour piece or weapon is gone says so.
+    const specialAbilities = sortHeroSpecialAbilities(
+      hero.dsa_starter_characterhasspecialability.map(mapHeroSpecialAbilityToDto)
+    ).map(formatSpecialAbility);
 
     return {
       id: hero.id,
@@ -79,8 +102,13 @@ export function createHeroContextLoader(prisma: PrismaClient): HeroContextLoader
         { label: 'Rüstung', value: formatArmour(armour) },
         ...(talents.length > 0 ? [{ label: 'Talente', value: talents.join(', ') }] : []),
         ...(spells.length > 0 ? [{ label: 'Zauber', value: spells.join(', ') }] : []),
+        // Said explicitly when empty, so the model does not assume SFs the hero lacks.
+        {
+          label: 'Sonderfertigkeiten',
+          value: specialAbilities.length > 0 ? specialAbilities.join(', ') : 'keine erfasst',
+        },
         // Not stored in the character data yet (#59); said explicitly so the model asks instead of assuming.
-        { label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' },
+        { label: 'Nicht erfasst', value: 'Wunden' },
       ],
     };
   };
