@@ -1,7 +1,7 @@
 /**
  * Ollama embedder contract tests.
  *
- * Replays a recorded response of Ollama's OpenAI-compatible embeddings endpoint
+ * Replays a recorded response of Ollama's native embeddings endpoint
  * (qwen3-embedding:0.6b, two made-up sentences, vectors trimmed to four
  * dimensions), so the fake embedder used elsewhere can't drift from the real
  * response shape.
@@ -19,8 +19,10 @@ const recorded = fs.readFileSync(
 
 const config = { baseUrl: 'http://ollama', model: 'qwen3-embedding:0.6b' };
 
-function stubFetch(respond: (body: { model: string; input: string[] }) => Response) {
-  const requests: Array<{ url: string; body: { model: string; input: string[] } }> = [];
+type EmbedRequest = { model: string; input: string[]; options?: { num_ctx?: number } };
+
+function stubFetch(respond: (body: EmbedRequest) => Response) {
+  const requests: Array<{ url: string; body: EmbedRequest }> = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
@@ -37,7 +39,7 @@ describe('Ollama embedder', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sends the entries to the embeddings endpoint and returns their vectors in input order', async () => {
+  it('sends the entries to the embeddings endpoint with a small context and returns their vectors in input order', async () => {
     const requests = stubFetch(() => new Response(recorded, { headers: { 'Content-Type': 'application/json' } }));
 
     const vectors = await createOllamaEmbedder(config).embedDocuments([
@@ -47,15 +49,17 @@ describe('Ollama embedder', () => {
 
     expect(requests).toEqual([
       {
-        url: 'http://ollama/v1/embeddings',
+        url: 'http://ollama/api/embed',
         body: {
           model: 'qwen3-embedding:0.6b',
           input: ['Kesselprobe mit drei Kupferwürfeln', 'Ein Sandsack Ballast hebt das Luftschiff'],
+          // The model's default context (32k) takes so much memory that the chat model is unloaded.
+          options: { num_ctx: 2048 },
         },
       },
     ]);
     expect(vectors).toEqual([
-      [0.025778016, -0.018538047, -0.014850337, 0.029607553],
+      [0.02568846, -0.019249544, -0.014792336, 0.029883344],
       [0.0028894076, -0.035346005, -0.011168222, -0.0065094675],
     ]);
   });
@@ -63,11 +67,7 @@ describe('Ollama embedder', () => {
   it('embeds many entries in several requests, keeping their order', async () => {
     // Answers like the recording, one vector per input, so the order is visible.
     const requests = stubFetch(({ input }) =>
-      Response.json({
-        object: 'list',
-        data: input.map((text, index) => ({ object: 'embedding', embedding: [Number(text)], index })),
-        model: 'qwen3-embedding:0.6b',
-      })
+      Response.json({ model: 'qwen3-embedding:0.6b', embeddings: input.map((text) => [Number(text)]) })
     );
     const texts = Array.from({ length: 70 }, (_, i) => String(i));
 
@@ -84,23 +84,13 @@ describe('Ollama embedder', () => {
 
     const [input] = requests[0].body.input;
     expect(input).toMatch(/^Instruct: .+\nQuery: Wie funktioniert eine Kesselprobe\?$/);
-    expect(vector).toEqual([0.025778016, -0.018538047, -0.014850337, 0.029607553]);
+    expect(vector).toEqual([0.02568846, -0.019249544, -0.014792336, 0.029883344]);
   });
 
   it('fails when Ollama answers with an error, naming the model', async () => {
     // As Ollama answers for a model that was not pulled.
     stubFetch(() =>
-      Response.json(
-        {
-          error: {
-            message: 'model "qwen3-embedding:0.6b" not found, try pulling it first',
-            type: 'not_found_error',
-            param: null,
-            code: null,
-          },
-        },
-        { status: 404 }
-      )
+      Response.json({ error: 'model "qwen3-embedding:0.6b" not found, try pulling it first' }, { status: 404 })
     );
 
     await expect(createOllamaEmbedder(config).embedQuery('Kesselprobe')).rejects.toThrow(
