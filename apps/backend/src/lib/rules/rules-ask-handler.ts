@@ -83,14 +83,18 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
           })
         );
         let thinking = false;
-        for await (const { kind, text } of deps.llm.streamChat(messages)) {
-          if (kind === 'reasoning') {
+        for await (const chunk of deps.llm.streamChat(messages)) {
+          if (chunk.kind === 'cut-off') {
+            controller.enqueue(encode({ type: 'cut-off' }));
+            continue;
+          }
+          if (chunk.kind === 'reasoning') {
             // The model's deliberation is not shown; the panel only learns that it is thinking.
             if (!thinking) controller.enqueue(encode({ type: 'thinking' }));
             thinking = true;
             continue;
           }
-          controller.enqueue(encode({ type: 'token', text }));
+          controller.enqueue(encode({ type: 'token', text: chunk.text }));
         }
         controller.enqueue(encode({ type: 'done' }));
         controller.close();

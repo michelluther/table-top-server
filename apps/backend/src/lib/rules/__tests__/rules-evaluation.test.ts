@@ -11,6 +11,7 @@ import os from 'os';
 import path from 'path';
 import { buildRulesIndex, openRulesIndex } from '../rules-index';
 import { runRulesEvaluation } from '../rules-evaluation';
+import type { LlmClient } from '../llm-client';
 import { createHeroContextLoader } from '../hero-context';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
 import { getTestPrisma } from '../../../../tests/helpers/testDb';
@@ -111,4 +112,40 @@ describe('Rules evaluation', () => {
     expect(report.results[0].prompt).toEqual(llm.calls[0]);
     expect(report.results[0].prompt?.at(-1)?.content).toContain('Wie funktioniert eine Kesselprobe?');
   });
+
+  it('in full mode keeps the answer so far when the model stopped at the length cap, marks it cut off and counts it', async () => {
+    // Cuts off only the answer to the question about airships.
+    const llm: LlmClient = {
+      async *streamChat(messages) {
+        const question = messages[messages.length - 1].content;
+        if (question.includes('Luftschiff')) {
+          yield { kind: 'answer', text: 'Ein Luftschiff braucht ' };
+          yield { kind: 'cut-off' };
+        } else {
+          yield { kind: 'answer', text: 'Drei Kupferwürfel.' };
+        }
+      },
+    };
+
+    const report = await runRulesEvaluation({
+      mode: 'full',
+      cases: [
+        { question: 'Wie funktioniert eine Kesselprobe?', expectedSections: ['1.1'] },
+        { question: 'Wie schnell ist ein Luftschiff?', expectedSections: [] },
+      ],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 2,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results.map(({ answer, cutOff }) => ({ answer, cutOff }))).toEqual([
+      { answer: 'Drei Kupferwürfel.', cutOff: false },
+      { answer: 'Ein Luftschiff braucht ', cutOff: true },
+    ]);
+    expect(report.cutOffCount).toBe(1);
+  });
 });
+

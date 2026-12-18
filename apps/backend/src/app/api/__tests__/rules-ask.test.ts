@@ -15,6 +15,7 @@ import { createRulesAskHandler } from '@/lib/rules/rules-ask-handler';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
 import { getTestPrisma, clearTestData, seedTestData } from '../../../../tests/helpers/testDb';
 import { createHeroContextLoader } from '@/lib/rules/hero-context';
+import { getRulesConfig } from '@/lib/rules/rules-config';
 
 const fixture = fs.readFileSync(
   path.join(__dirname, '../../../../tests/fixtures/rules-reference.md'),
@@ -148,6 +149,30 @@ describe('POST /api/rules/ask', () => {
       { type: 'token', text: 'Kupferwürfel.' },
       { type: 'done' },
     ]);
+  });
+
+  it('marks an answer the model stopped at the length cap as cut off, after the answer so far', async () => {
+    const llm = createFakeLlm(['Drei ', 'Kupfer', { kind: 'cut-off' }]);
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+
+    const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+    expect(events.slice(1)).toEqual([
+      { type: 'token', text: 'Drei ' },
+      { type: 'token', text: 'Kupfer' },
+      { type: 'cut-off' },
+      { type: 'done' },
+    ]);
+  });
+
+  it('caps the answer length at RULES_MAX_TOKENS, about 1,500 tokens unless set', () => {
+    expect(getRulesConfig({}).maxTokens).toBe(1500);
+    expect(getRulesConfig({ RULES_MAX_TOKENS: '900' }).maxTokens).toBe(900);
   });
 
   it.each([

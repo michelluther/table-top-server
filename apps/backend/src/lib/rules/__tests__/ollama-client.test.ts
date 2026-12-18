@@ -27,7 +27,19 @@ function sseResponse(text: string, chunkSize: number): Response {
   return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
 }
 
-const config = { baseUrl: 'http://ollama', model: 'qwen', reasoningEffort: 'low' as const, temperature: 1, presencePenalty: 1.5 };
+const recordedLength = fs.readFileSync(
+  path.join(__dirname, '../../../../tests/fixtures/ollama-length-stream.sse'),
+  'utf8'
+);
+
+const config = {
+  baseUrl: 'http://ollama',
+  model: 'qwen',
+  reasoningEffort: 'low' as const,
+  temperature: 1,
+  presencePenalty: 1.5,
+  maxTokens: 1500,
+};
 
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   const items: T[] = [];
@@ -85,5 +97,40 @@ describe('Ollama client', () => {
 
     const [, init] = fetchMock.mock.calls[0];
     expect(JSON.parse(init.body as string)).toMatchObject({ temperature: 0.2, presence_penalty: 0 });
+  });
+
+  it('ends a stream the model stopped at the length cap with a cut-off chunk after the answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sseResponse(recordedLength, 61)));
+    const client = createOllamaClient(config);
+
+    const chunks = await collect(client.streamChat([{ role: 'user', content: 'Zähl bis 50.' }]));
+
+    expect(chunks).toEqual([
+      { kind: 'answer', text: '1' },
+      { kind: 'answer', text: '\n2' },
+      { kind: 'answer', text: '\n3' },
+      { kind: 'answer', text: '\n4' },
+      { kind: 'cut-off' },
+    ]);
+  });
+
+  it('sends no cut-off chunk when the model ends the answer itself', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sseResponse(recorded, 97)));
+    const client = createOllamaClient(config);
+
+    const chunks = await collect(client.streamChat([{ role: 'user', content: 'Was ist 17+25?' }]));
+
+    expect(chunks.some((c) => c.kind === 'cut-off')).toBe(false);
+  });
+
+  it('asks the model to stop at the configured answer length', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse('data: [DONE]\n\n', 64));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createOllamaClient({ ...config, maxTokens: 900 });
+
+    await collect(client.streamChat([{ role: 'user', content: 'Frage' }]));
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body as string)).toMatchObject({ max_tokens: 900 });
   });
 });

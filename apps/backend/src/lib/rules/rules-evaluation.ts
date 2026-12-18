@@ -28,6 +28,8 @@ export interface RulesEvaluationResult extends RulesEvaluationCase {
   hit: boolean;
   /** Full mode only: the streamed answer, without the model's reasoning. */
   answer?: string;
+  /** Full mode only: whether the model stopped at the length cap; the answer is then the part so far. */
+  cutOff?: boolean;
   /** Full mode only: whether the model reasoned before answering. */
   thought?: boolean;
   /** Full mode only: the error event's message, if the question ended with one. */
@@ -41,6 +43,8 @@ export interface RulesEvaluationResult extends RulesEvaluationCase {
 export interface RulesEvaluationReport {
   /** Share of questions whose expected sections were all found. */
   hitRate: number;
+  /** Full mode: answers the model stopped at the length cap. */
+  cutOffCount: number;
   results: RulesEvaluationResult[];
 }
 
@@ -75,11 +79,13 @@ async function askLikeTheApp(
   let sections: string[] = [];
   let answer = '';
   let thought = false;
+  let cutOff = false;
   let error: string | null = response.ok ? null : `HTTP ${response.status}`;
   let msToFirstToken: number | null = null;
   const onEvent = (event: RulesStreamEvent) => {
     if (event.type === 'sources') sections = event.sources.map((s) => s.section);
     if (event.type === 'thinking') thought = true;
+    if (event.type === 'cut-off') cutOff = true;
     if (event.type === 'error') error = event.message;
     if (event.type === 'token') {
       msToFirstToken ??= performance.now() - start;
@@ -99,7 +105,7 @@ async function askLikeTheApp(
     if (buffer.trim()) onEvent(JSON.parse(buffer));
   }
 
-  return { sections, answer, thought, error, msToFirstToken, msTotal: performance.now() - start };
+  return { sections, answer, cutOff, thought, error, msToFirstToken, msTotal: performance.now() - start };
 }
 
 export async function runRulesEvaluation(options: RulesEvaluationOptions): Promise<RulesEvaluationReport> {
@@ -134,5 +140,9 @@ export async function runRulesEvaluation(options: RulesEvaluationOptions): Promi
   }
 
   const hits = results.filter((r) => r.hit).length;
-  return { hitRate: results.length === 0 ? 0 : hits / results.length, results };
+  return {
+    hitRate: results.length === 0 ? 0 : hits / results.length,
+    cutOffCount: results.filter((r) => r.cutOff).length,
+    results,
+  };
 }

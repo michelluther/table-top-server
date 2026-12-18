@@ -10,11 +10,12 @@ export interface ChatMessage {
   content: string;
 }
 
-/** A piece of the model's output: its reasoning before the answer, or the answer itself. */
-export interface LlmChunk {
-  kind: 'reasoning' | 'answer';
-  text: string;
-}
+/**
+ * A piece of the model's output: its reasoning before the answer, or the answer itself.
+ * A stream the model stopped at the length cap (or the context limit) ends with a
+ * `cut-off` chunk, so the answer so far is known to be incomplete.
+ */
+export type LlmChunk = { kind: 'reasoning' | 'answer'; text: string } | { kind: 'cut-off' };
 
 export interface LlmClient {
   streamChat(messages: ChatMessage[]): AsyncIterable<LlmChunk>;
