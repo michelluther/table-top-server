@@ -100,8 +100,11 @@
         </select>
       </label>
     }
-    @if (kind === 'none') {
-      <p class="hint">{{ hero.name }} hat diese Sonderfertigkeit schon gelernt – sie wird nur eingetragen, ohne AP.</p>
+    @if (!editing) {
+      <p class="hint">
+        Wird ohne AP und ohne Prüfung der Voraussetzungen eingetragen – für Sonderfertigkeiten, die
+        {{ hero.name }} im Spiel schon erworben hat.
+      </p>
     }
   </div>
 }
