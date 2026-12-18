@@ -27,6 +27,11 @@ import type {
 } from '@dsa-monorepo/shared-types';
 
 import { characterLife, characterAstralEnergy } from '../character-energies';
+import {
+  mapHeroSpecialAbilityToDto,
+  sortHeroSpecialAbilities,
+  type HeroSpecialAbilityRow,
+} from '../special-abilities';
 
 /**
  * Map Prisma HeroType to DTO
@@ -121,6 +126,7 @@ export function mapCharacterToDetailDto(
     dsa_starter_inventoryitem?: dsa_starter_inventoryitem[];
     dsa_starter_characterhasweapon?: Array<{ dsa_starter_weapon: dsa_starter_weapon; isEquipped: boolean; isCarried: boolean }>;
     dsa_starter_characterhasarmor?: Array<{ dsa_starter_armor: dsa_starter_armor; isEquipped: boolean; isCarried: boolean }>;
+    dsa_starter_characterhasspecialability?: HeroSpecialAbilityRow[];
   }
 ): CharacterDetailDto {
   const lifeBreakdown = characterLife(character);
@@ -145,6 +151,9 @@ export function mapCharacterToDetailDto(
     magicEnergyLost: character.magic_energy_lost,
     magicEnergyBreakdown,
     behinderungModifier: character.behinderung_modifier,
+    specialAbilities: sortHeroSpecialAbilities(
+      (character.dsa_starter_characterhasspecialability || []).map(mapHeroSpecialAbilityToDto)
+    ),
 
     // Attributes (DSA stats) - already uppercase in DB
     MU: character.MU,

@@ -329,6 +329,13 @@ describe('POST /api/rules/ask with a hero', () => {
     });
   }
 
+  async function heroValuesFor(question: string) {
+    const llm = createFakeLlm(['Ok.']);
+    const events = await readEvents(await handlerWith(llm)(ask({ question, heroId })));
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    return { values: hero?.values ?? [], prompt: llm.calls[0].map((m) => m.content).join('\n') };
+  }
+
   it("hands the hero's values to the model and lists them with the sources", async () => {
     const llm = createFakeLlm(['Acht.']);
 
@@ -351,21 +358,55 @@ describe('POST /api/rules/ask with a hero', () => {
         { label: 'Basiswerte', value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10, FK-Basis 8, MR 7' },
         { label: 'Lebensenergie', value: '30 von 30' },
         { label: 'Rüstung', value: 'keine angelegt' },
-        { label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' },
+        { label: 'Sonderfertigkeiten', value: 'keine erfasst' },
+        { label: 'Nicht erfasst', value: 'Wunden' },
       ],
     });
   });
 
   it('says which hero values are not recorded, so the model asks instead of assuming them', async () => {
-    const llm = createFakeLlm(['Welche Sonderfertigkeiten hat dein Held?']);
+    const llm = createFakeLlm(['Hat dein Held Wunden?']);
 
     const events = await readEvents(
       await handlerWith(llm)(ask({ question: 'Wie hoch ist mein Ausweichen?', heroId }))
     );
 
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
-    expect(hero?.values).toContainEqual({ label: 'Nicht erfasst', value: 'Sonderfertigkeiten, Wunden' });
-    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Nicht erfasst: Sonderfertigkeiten, Wunden');
+    expect(hero?.values).toContainEqual({ label: 'Nicht erfasst', value: 'Wunden' });
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Nicht erfasst: Wunden');
+  });
+
+  it("lists the hero's Sonderfertigkeiten with what they apply to, whatever the question", async () => {
+    const prisma = getTestPrisma();
+    const finte = await prisma.dsa_starter_specialability.create({
+      data: { name: 'Finte', base_name: 'Finte', group: 'kampf', ap_cost: 200 },
+    });
+    const gewoehnung = await prisma.dsa_starter_specialability.create({
+      data: { name: 'Rüstungsgewöhnung I', base_name: 'Rüstungsgewöhnung', group: 'kampf', parameter_kind: 'armor' },
+    });
+    const gelaende = await prisma.dsa_starter_specialability.create({
+      data: { name: 'Geländekunde', base_name: 'Geländekunde', group: 'allgemein', parameter_kind: 'text' },
+    });
+    const spezialisierung = await prisma.dsa_starter_specialability.create({
+      data: { name: 'Waffenspezialisierung', base_name: 'Waffenspezialisierung', group: 'kampf', parameter_kind: 'weapon' },
+    });
+    const kettenhemd = await prisma.dsa_starter_armor.create({ data: { name: 'Kettenhemd', ruestungs_schutz: 4, behinderung: 3 } });
+    await prisma.dsa_starter_characterhasspecialability.createMany({
+      data: [
+        { character_id: heroId, ability_id: finte.id },
+        { character_id: heroId, ability_id: gewoehnung.id, armor_id: kettenhemd.id },
+        { character_id: heroId, ability_id: gelaende.id, parameter_text: 'Wald' },
+        // Its weapon was removed from the hero.
+        { character_id: heroId, ability_id: spezialisierung.id },
+      ],
+    });
+
+    const { values, prompt } = await heroValuesFor('Wie viele Würfel bei einer Kupferprobe?');
+
+    const expected =
+      'Geländekunde (Wald), Finte, Rüstungsgewöhnung I (Kettenhemd), Waffenspezialisierung (keine Waffe gewählt)';
+    expect(values).toContainEqual({ label: 'Sonderfertigkeiten', value: expected });
+    expect(prompt).toContain(`Sonderfertigkeiten: ${expected}`);
   });
 
   it('sends no hero values when the question comes without a hero', async () => {

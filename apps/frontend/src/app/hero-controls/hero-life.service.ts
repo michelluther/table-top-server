@@ -78,7 +78,12 @@ export class HeroLifeService {
             // Handle errors
             this.socket.on('error', (error) => {
                 console.error('[Heroes] Socket error:', error);
-                this.toastr.error('Es gab einen Fehler bei der Verbindung', 'Fehler');
+                // A refusal meant for the player (e.g. an SF the hero already has) says what went wrong.
+                if (error?.userMessage) {
+                    this.toastr.error(error.userMessage, 'Nicht übernommen');
+                } else {
+                    this.toastr.error('Es gab einen Fehler bei der Verbindung', 'Fehler');
+                }
             });
         } catch (error) {
             console.error('[Heroes] Failed to create socket:', error);
@@ -127,6 +132,16 @@ export class HeroLifeService {
                 case 'setBehinderungModifier':
                     // AT/PA/FK and the talent eBE are computed from it on read.
                     hero.behinderungModifier = messageData['value'];
+                    break;
+                case 'addSpecialAbility':
+                    hero.putSpecialAbility(messageData['specialAbility']);
+                    this.toastr.success(`${hero.name} hat nun ${messageData['specialAbility'].name}.`, 'Zack!')
+                    break;
+                case 'setSpecialAbilityParameter':
+                    hero.putSpecialAbility(messageData['specialAbility']);
+                    break;
+                case 'removeSpecialAbility':
+                    hero.removeSpecialAbilityById(messageData['assignmentId']);
                     break;
                 case 'addWeapon':
                     this.skillService.getSkill(messageData['skill']).then(skill => {
