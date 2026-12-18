@@ -28,6 +28,7 @@ export type {
   WeaponDto,
   EncumbranceRuleDto,
   SpecialAbilityDto,
+  SpecialAbilityEffectDto,
   SpecialAbilityRequirementDto,
   HeroSpecialAbilityDto,
 } from './dtos/character.dto';

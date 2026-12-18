@@ -7,7 +7,12 @@
  */
 
 import type { Prisma, PrismaClient } from '@/generated/prisma';
-import type { HeroSpecialAbilityDto, SpecialAbilityDto, SpecialAbilityRequirementDto } from '@dsa-monorepo/shared-types';
+import type {
+  HeroSpecialAbilityDto,
+  SpecialAbilityDto,
+  SpecialAbilityEffectDto,
+  SpecialAbilityRequirementDto,
+} from '@dsa-monorepo/shared-types';
 import {
   SPECIAL_ABILITY_TEXT_MAX_LENGTH,
   type SpecialAbilityParameter,
@@ -43,6 +48,8 @@ export function mapSpecialAbilityToDto(row: CatalogRow): SpecialAbilityDto {
     parameterHint: row.parameter_hint,
     replacesId: row.replaces_id,
     prerequisiteNote: row.prerequisite_note,
+    effect: row.effect as SpecialAbilityEffectDto | null,
+    effectSkillId: row.effect_skill_id,
     requirements: row.requirements.map(
       (r): SpecialAbilityRequirementDto => ({
         kind: r.kind as SpecialAbilityRequirementDto['kind'],
@@ -95,6 +102,8 @@ export function mapHeroSpecialAbilityToDto(row: HeroSpecialAbilityRow): HeroSpec
     name: ability.name,
     group: ability.group as HeroSpecialAbilityDto['group'],
     parameterKind: kind,
+    effect: ability.effect as SpecialAbilityEffectDto | null,
+    effectSkillId: ability.effect_skill_id,
     skillId: row.skill_id,
     armorId: row.armor_id,
     weaponId: row.weapon_id,

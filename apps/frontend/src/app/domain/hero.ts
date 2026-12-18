@@ -19,6 +19,9 @@ import { CharacterDetailDto, HeroSpecialAbilityDto } from '@dsa-monorepo/shared-
 import {
   lifeEnergy, astralEnergy, EnergyBreakdown,
   effectiveEncumbrance, heroEncumbrance, splitMeleeEncumbrance,
+  armorFamiliarityReduction, familiarArmorEncumbrance, combatReflexesBonus, hasCombatReflexes,
+  isSpecializedIn, unarmedTechniqueBonus, talentSpecializations,
+  WEAPON_SPECIALIZATION_MELEE_BONUS, WEAPON_SPECIALIZATION_RANGED_BONUS,
 } from '@dsa-monorepo/constants';
 
 export class Hero implements Combatant {
@@ -74,7 +77,7 @@ export class Hero implements Combatant {
   parade_basis: number;
   fernkampf_basis: number;
 
-  /** Signed adjustment to the armour BE: load (+), Rüstungsgewöhnung (–). */
+  /** Signed adjustment to the BE for load and anything else ("Last/Sonstiges"). */
   behinderungModifier = 0;
 
   /** Sonderfertigkeiten, sorted by group and name. */
@@ -320,7 +323,7 @@ export class Hero implements Combatant {
     }, 0)
   }
 
-  /** BE of the equipped armour alone. */
+  /** BE of the equipped armour alone, before Rüstungsgewöhnung. */
   get armorBehinderung(): number {
     return this.armor.reduce((previousBehinderungValue, armorEntry) => {
       if (armorEntry.isEquipped)
@@ -329,9 +332,18 @@ export class Hero implements Combatant {
     }, 0)
   }
 
-  /** The hero's BE: equipped armour plus the manual adjustment, never below 0. */
+  /** What Rüstungsgewöhnung takes off the armour BE right now: 1 or 0. */
+  get armorFamiliarity(): number {
+    const equipped = this.armor.filter(armor => armor.isEquipped).map(armor => Number(armor.id))
+    return armorFamiliarityReduction(this.specialAbilities, equipped)
+  }
+
+  /** The hero's BE: equipped armour less Rüstungsgewöhnung, plus Last/Sonstiges; never below 0. */
   get behinderung(): number {
-    return heroEncumbrance(this.armorBehinderung, this.behinderungModifier)
+    return heroEncumbrance(
+      familiarArmorEncumbrance(this.armorBehinderung, this.armorFamiliarity),
+      this.behinderungModifier,
+    )
   }
 
   /**
@@ -366,9 +378,56 @@ export class Hero implements Combatant {
     return this.currentWeaponSkillIsLongRange() ? this.weaponEncumbrance(this._currentWeapon.skill) : 0
   }
 
-  /** INI basis less the full BE (not eBE), as rolled at the start of a fight. */
-  get initiativeAfterBehinderung(): number {
-    return this.initiative - this.behinderung
+  /** +4 from Kampfreflexe at the current BE; 0 without the SF or above BE 4. */
+  get combatReflexesBonus(): number {
+    return combatReflexesBonus(this.specialAbilities, this.behinderung)
+  }
+
+  /** The hero has Kampfreflexe, but it rests at the current BE (above 4). */
+  get combatReflexesResting(): boolean {
+    return hasCombatReflexes(this.specialAbilities) && this.combatReflexesBonus === 0
+  }
+
+  /** INI basis less the full BE (not eBE), plus Kampfreflexe, as rolled at the start of a fight. */
+  get combatInitiativeBasis(): number {
+    return this.initiative - this.behinderung + this.combatReflexesBonus
+  }
+
+  /** AT/PA bonus of Hammerfaust or Unauer Schule for this talent (Raufen, Ringen). */
+  unarmedTechniqueBonusOf(skill: Skill): number {
+    return unarmedTechniqueBonus(this.specialAbilities, skill.id)
+  }
+
+  /** "Hammerfaust" or "Unauer Schule" if one improves this talent, else null. */
+  unarmedTechniqueNameOf(skill: Skill): string | null {
+    const technique = this.specialAbilities.find(sf => sf.effect === 'unarmed_technique' && sf.effectSkillId === skill.id)
+    return technique ? technique.name.replace(/^Waffenlose Kampftechnik:\s*/, '') : null
+  }
+
+  /**
+   * What the SFs add to the current weapon's AT and PA (or FK), as shown
+   * beside the values, e.g. "+1 Waffenspez." or "+1 Hammerfaust"; empty without.
+   */
+  get currentWeaponSfNote(): string {
+    if (!this._currentWeapon?.skill) return ''
+    const notes: string[] = []
+    const specialization = this.currentWeaponSpecializationBonus
+    if (specialization > 0) notes.push(`+${specialization} Waffenspez.`)
+    const technique = this.unarmedTechniqueNameOf(this._currentWeapon.skill)
+    if (technique && this.currentWeaponSkillIsMelee()) notes.push(`+${this.unarmedTechniqueBonusOf(this._currentWeapon.skill)} ${technique}`)
+    return notes.join(', ')
+  }
+
+  /** The hero's special fields for a talent, e.g. ["Tauchen"]. */
+  talentSpecializationsOf(skill: Skill): string[] {
+    return talentSpecializations(this.specialAbilities, skill.id)
+  }
+
+  /** AT/PA (melee) or FK (ranged) bonus of a Waffenspezialisierung in the current weapon. */
+  get currentWeaponSpecializationBonus(): number {
+    if (!this._currentWeapon || !isSpecializedIn(this.specialAbilities, Number(this._currentWeapon.id))) return 0
+    if (this.currentWeaponSkillIsLongRange()) return WEAPON_SPECIALIZATION_RANGED_BONUS
+    return this.currentWeaponSkillIsMelee() ? WEAPON_SPECIALIZATION_MELEE_BONUS : 0
   }
 
   // Derived (not persisted): total weight the hero is carrying across weapons,
@@ -561,20 +620,24 @@ export class Hero implements Combatant {
 
   // AT, PA and FK of the current weapon are computed on every read, so they
   // follow changes to the armour, the BE adjustment and the skill values.
+  // Includes a Waffenspezialisierung in the current weapon.
   get currentAttack(): number | undefined {
-    return this.currentWeaponSkillIsMelee() ? this.getAttackOfWeaponSkill(this._currentWeapon.skill) : undefined
+    if (!this.currentWeaponSkillIsMelee()) return undefined
+    return this.getAttackOfWeaponSkill(this._currentWeapon.skill) + this.currentWeaponSpecializationBonus
   }
 
   get currentParade(): number | undefined {
-    return this.currentWeaponSkillIsMelee() ? this.getParadeOfWeaponSkill(this._currentWeapon.skill) : undefined
+    if (!this.currentWeaponSkillIsMelee()) return undefined
+    return this.getParadeOfWeaponSkill(this._currentWeapon.skill) + this.currentWeaponSpecializationBonus
   }
 
-  /** FK = FK basis + full TaW – full eBE. */
+  /** FK = FK basis + full TaW – full eBE (+2 with a Waffenspezialisierung in the weapon). */
   get currentLongRangeValue(): number | undefined {
     if (!this.currentWeaponSkillIsLongRange()) return undefined
     const skill = this._currentWeapon.skill
     const actualSkill = this.skills.find(s => s.getSkill().id === skill.id)
     return this.fernkampf_basis + (actualSkill?.value ?? 0) - this.weaponEncumbrance(skill)
+      + this.currentWeaponSpecializationBonus
   }
 
   get attack(): number {
@@ -639,22 +702,24 @@ export class Hero implements Combatant {
     return this.magicEnergy - this.magicEnergy_lost
   }
 
-  /** AT of a melee skill: AT basis + AT share – half the eBE (the smaller half). */
+  /** AT of a melee skill: AT basis + AT share – half the eBE (the smaller half), + Hammerfaust/Unauer Schule. */
   getAttackOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
     const share = skillDistribution ? skillDistribution.attack : 0
     return this.attack_basis + share - this.meleeEncumbranceOf(weaponSkill).attack
+      + this.unarmedTechniqueBonusOf(weaponSkill)
   }
 
   get availablePoints(): number {
     return this.experience - this.experience_used;
   }
 
-  /** PA of a melee skill: PA basis + PA share – half the eBE (the larger half). */
+  /** PA of a melee skill: PA basis + PA share – half the eBE (the larger half), + Hammerfaust/Unauer Schule. */
   getParadeOfWeaponSkill(weaponSkill: Skill): number {
     const skillDistribution = this._getDistributionOfSkill(weaponSkill)
     const share = skillDistribution ? skillDistribution.parade : 0
     return this.parade_basis + share - this.meleeEncumbranceOf(weaponSkill).parade
+      + this.unarmedTechniqueBonusOf(weaponSkill)
   }
 
   get fightTexts(): string[]{

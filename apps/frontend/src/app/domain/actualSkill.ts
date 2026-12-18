@@ -1,6 +1,7 @@
 import { Hero } from './hero';
 import { Skill } from "./skill";
 import { SkillGroup } from "./skillgroup";
+import { TALENT_SPECIALIZATION_BONUS } from '@dsa-monorepo/constants';
 
 export class ActualSkill {
 
@@ -87,6 +88,26 @@ export class ActualSkill {
 
   get effectiveDice3Value(): number {
     return this.dice3Value + this.attributeShortfall;
+  }
+
+  /** AT/PA bonus of Hammerfaust or Unauer Schule (Raufen, Ringen); in getAttack/getParade. */
+  get unarmedTechniqueBonus(): number {
+    return this.hero.unarmedTechniqueBonusOf(this.skill);
+  }
+
+  get unarmedTechniqueName(): string | null {
+    return this.hero.unarmedTechniqueNameOf(this.skill);
+  }
+
+  /**
+   * The TaW to roll with in each special field of a Talentspezialisierung:
+   * effective TaW +2. None for combat skills (they have Waffenspezialisierung).
+   */
+  get specializations(): { field: string; value: number }[] {
+    if (this.skill.isCombatSkill) return [];
+    return this.hero
+      .talentSpecializationsOf(this.skill)
+      .map(field => ({ field, value: this.effectiveValue + TALENT_SPECIALIZATION_BONUS }));
   }
 
   /** What the eBE takes off this melee skill's AT and PA. */

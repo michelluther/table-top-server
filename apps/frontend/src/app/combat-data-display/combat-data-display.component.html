@@ -52,12 +52,18 @@
             @if (hero.currentAttackEncumbrance > 0) {
               <span class="beNote">(−{{ hero.currentAttackEncumbrance }} BE)</span>
             }
+            @if (hero.currentWeaponSfNote) {
+              <span class="beNote">({{ hero.currentWeaponSfNote }})</span>
+            }
           </div>
           <div class="flex-row">
             <label>Parade:&nbsp;</label
             ><span class="currentValue"> {{ hero.currentParade }}</span>
             @if (hero.currentParadeEncumbrance > 0) {
               <span class="beNote">(−{{ hero.currentParadeEncumbrance }} BE)</span>
+            }
+            @if (hero.currentWeaponSfNote) {
+              <span class="beNote">({{ hero.currentWeaponSfNote }})</span>
             }
           </div>
           <div class="flex-row">
@@ -78,6 +84,9 @@
             @if (hero.currentLongRangeEncumbrance > 0) {
               <span class="beNote">(−{{ hero.currentLongRangeEncumbrance }} BE)</span>
             }
+            @if (hero.currentWeaponSfNote) {
+              <span class="beNote">({{ hero.currentWeaponSfNote }})</span>
+            }
           </div>
           <div class="flex-row">
             <label>Trefferpunkte:&nbsp;</label>
@@ -93,9 +102,13 @@
         <label>Rüstungsschutz:&nbsp;</label
         ><span class="currentValue"> {{ hero.armorValue }}</span>
       </div>
-      <div class="currentValues flex-item flex-row" title="BE = Rüstung + Anpassung (Last +, Rüstungsgewöhnung –)">
+      <div class="currentValues flex-item flex-row" title="BE = Rüstung − Rüstungsgewöhnung + Last/Sonstiges, nie unter 0">
         <label>Behinderung:&nbsp;</label><span class="currentValue"> {{ hero.behinderung }}</span>
-        <span>&nbsp;(Rüstung {{ hero.armorBehinderung }} · Anpassung&nbsp;</span>
+        <span>&nbsp;(Rüstung {{ hero.armorBehinderung }}</span>
+        @if (hero.armorFamiliarity > 0) {
+          <span>&nbsp;· Rüstungsgewöhnung −{{ hero.armorFamiliarity }}</span>
+        }
+        <span>&nbsp;· Last/Sonstiges&nbsp;</span>
         <button class="beAdjust" [disabled]="hero.behinderungModifier <= -behinderungModifierLimit"
           (click)="changeBehinderungModifier(-1)">−</button>
         <span>&nbsp;{{ hero.behinderungModifier }}&nbsp;</span>
@@ -103,8 +116,14 @@
           (click)="changeBehinderungModifier(1)">+</button>
         <span>)</span>
       </div>
-      <div class="currentValues flex-item flex-row" title="INI-Basis abzüglich der vollen BE">
-        <label>Initiative:&nbsp;</label><span class="currentValue"> {{ hero.initiativeAfterBehinderung }}</span>
+      <div class="currentValues flex-item flex-row" title="INI-Basis abzüglich der vollen BE, +4 mit Kampfreflexe bis BE 4">
+        <label>Initiative:&nbsp;</label><span class="currentValue"> {{ hero.combatInitiativeBasis }}</span>
+        @if (hero.combatReflexesBonus > 0) {
+          <span class="beNote">(+{{ hero.combatReflexesBonus }} Kampfreflexe)</span>
+        }
+        @if (hero.combatReflexesResting) {
+          <span class="beNote">(Kampfreflexe ruht: BE über 4)</span>
+        }
       </div>
     </div>
   </div>

@@ -50,8 +50,9 @@ export function splitMeleeEncumbrance(ebe: number): { attack: number; parade: nu
 export const BEHINDERUNG_MODIFIER_LIMIT = 20;
 
 /**
- * A hero's BE: armour BE plus a signed manual adjustment that stands in for
- * load (+) and Rüstungsgewöhnung (–) until those are modelled. Never below 0.
+ * A hero's BE: armour BE (after Rüstungsgewöhnung, see
+ * familiarArmorEncumbrance) plus a signed manual adjustment for load and
+ * anything else ("Last/Sonstiges"). Never below 0.
  */
 export function heroEncumbrance(armorBe: number, adjustment: number): number {
   return Math.max(0, armorBe + adjustment);
