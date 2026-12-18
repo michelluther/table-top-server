@@ -1,45 +1,8 @@
 <div class="padded flex-col specialAbilities">
   <h3>Sonderfertigkeiten</h3>
-  <button (click)="openAddSheet()" class="addButton">
+  <button (click)="openAddDialog()" class="addButton" [disabled]="catalog.length === 0">
     <i class="fa fa-plus-square"></i> Sonderfertigkeit eintragen
   </button>
-
-  @if (showAddSheet) {
-    <div class="addSpecialAbility">
-      <confirmation-sheet
-        showExternalTemplate="true"
-        (confirm)="confirmAdd()"
-        (cancel)="cancelAdd()"
-      >
-        <div class="parameterForm">
-          <div>Sonderfertigkeit eintragen, die der Held schon hat</div>
-          <span>Sonderfertigkeit</span>
-          <select [(ngModel)]="selectedAbilityId">
-            <option [ngValue]="null" disabled>bitte wählen</option>
-            @for (group of groups; track group) {
-              <optgroup [label]="groupNames[group]">
-                @for (sf of catalogOf(group); track sf.id) {
-                  <option [ngValue]="sf.id">{{ sf.name }}</option>
-                }
-              </optgroup>
-            }
-          </select>
-          @if (selectedAbility; as ability) {
-            <span class="hint">
-              {{ costText(ability) }}
-              @if (ability.prerequisiteNote) {
-                · {{ ability.prerequisiteNote }}
-              }
-            </span>
-            <ng-container
-              [ngTemplateOutlet]="parameterInputs"
-              [ngTemplateOutletContext]="{ kind: ability.parameterKind, hint: ability.parameterHint, draft: draft }"
-            ></ng-container>
-          }
-        </div>
-      </confirmation-sheet>
-    </div>
-  }
 
   @if (hero.specialAbilities.length === 0) {
     <div class="empty">Noch keine Sonderfertigkeiten eingetragen.</div>
@@ -51,86 +14,27 @@
       <ul class="abilityList">
         @for (sf of heroAbilitiesOf(group); track sf.id) {
           <li class="ability">
-            <div class="abilityRow">
-              <span class="abilityName">{{ sf.name }}</span>
-              @if (sf.parameterMissing) {
-                <span class="parameter missing">
-                  <i class="fa fa-exclamation-triangle"></i> {{ missingText(sf) }}
-                </span>
-              } @else if (sf.parameterLabel) {
-                <span class="parameter">{{ sf.parameterLabel }}</span>
-              }
-              <span class="actions child-borders">
-                @if (hasChangeableParameter(sf)) {
-                  <button (click)="startEdit(sf)" title="Ändern, worauf sie sich bezieht">
-                    <i class="fa fa-pencil"></i>
-                  </button>
-                }
-                <button (click)="askRemove(sf)" title="Austragen">
-                  <i class="fa fa-trash"></i>
-                </button>
+            <span class="abilityName">{{ sf.name }}</span>
+            @if (sf.parameterMissing) {
+              <span class="parameter missing">
+                <i class="fa fa-exclamation-triangle"></i> {{ missingText(sf) }}
               </span>
-            </div>
-            @if (editingId === sf.id) {
-              <confirmation-sheet
-                showExternalTemplate="true"
-                (confirm)="confirmEdit(sf)"
-                (cancel)="cancelEdit()"
-              >
-                <div class="parameterForm">
-                  <div>{{ sf.name }} bezieht sich auf</div>
-                  <ng-container
-                    [ngTemplateOutlet]="parameterInputs"
-                    [ngTemplateOutletContext]="{ kind: sf.parameterKind, hint: null, draft: editDraft }"
-                  ></ng-container>
-                </div>
-              </confirmation-sheet>
+            } @else if (sf.parameterLabel) {
+              <span class="parameter">{{ sf.parameterLabel }}</span>
             }
+            <span class="actions child-borders">
+              @if (hasChangeableParameter(sf)) {
+                <button (click)="openEditDialog(sf)" title="Ändern, worauf sie sich bezieht">
+                  <i class="fa fa-pencil"></i>
+                </button>
+              }
+              <button (click)="askRemove(sf)" title="Austragen">
+                <i class="fa fa-trash"></i>
+              </button>
+            </span>
           </li>
         }
       </ul>
     }
   }
 </div>
-
-<ng-template #parameterInputs let-kind="kind" let-hint="hint" let-draft="draft">
-  @if (needsTalent(kind)) {
-    <span>Talent</span>
-    <select [(ngModel)]="draft.skillId">
-      <option [ngValue]="null" disabled>bitte wählen</option>
-      @for (skill of skills; track skill.id) {
-        <option [ngValue]="skill.id">{{ skill.name }}</option>
-      }
-    </select>
-  }
-  @if (needsText(kind)) {
-    <span>{{ hint ?? 'Angabe' }}</span>
-    <input [(ngModel)]="draft.text" [maxlength]="textMaxLength" />
-  }
-  @if (kind === 'armor') {
-    <span>Rüstungsstück</span>
-    @if (hero.armor.length === 0) {
-      <span class="hint">Der Held hat keine Rüstung. Erst im Inventar eintragen.</span>
-    } @else {
-      <select [(ngModel)]="draft.armorId">
-        <option [ngValue]="null" disabled>bitte wählen</option>
-        @for (armor of hero.armor; track armor.id) {
-          <option [ngValue]="armor.id">{{ armor.name }}</option>
-        }
-      </select>
-    }
-  }
-  @if (kind === 'weapon') {
-    <span>Waffe</span>
-    @if (hero.weapons.length === 0) {
-      <span class="hint">Der Held hat keine Waffe. Erst im Inventar eintragen.</span>
-    } @else {
-      <select [(ngModel)]="draft.weaponId">
-        <option [ngValue]="null" disabled>bitte wählen</option>
-        @for (weapon of hero.weapons; track weapon.id) {
-          <option [ngValue]="weapon.id">{{ weapon.name }}</option>
-        }
-      </select>
-    }
-  }
-</ng-template>

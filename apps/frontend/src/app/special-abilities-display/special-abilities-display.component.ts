@@ -4,9 +4,7 @@ import type { HeroSpecialAbilityDto, SpecialAbilityDto } from '@dsa-monorepo/sha
 import {
   SPECIAL_ABILITY_GROUPS,
   SPECIAL_ABILITY_GROUP_NAMES,
-  SPECIAL_ABILITY_TEXT_MAX_LENGTH,
   type SpecialAbilityGroup,
-  type SpecialAbilityParameter,
   type SpecialAbilityParameterKind,
 } from '@dsa-monorepo/constants';
 
@@ -15,16 +13,11 @@ import { Hero } from 'app/domain/hero';
 import { Skill } from 'app/domain/skill';
 import { SkillService } from 'app/domain/skills.service';
 import { SpecialAbilityService } from 'app/domain/special-ability.service';
-
-/** The parameter being entered, in the add sheet or when re-pointing an SF. */
-interface ParameterDraft {
-  skillId: number | null;
-  armorId: number | null;
-  weaponId: number | null;
-  text: string;
-}
-
-const EMPTY_DRAFT: ParameterDraft = { skillId: null, armorId: null, weaponId: null, text: '' };
+import {
+  SpecialAbilityDialogComponent,
+  SpecialAbilityDialogData,
+  SpecialAbilityDialogResult,
+} from 'app/special-ability-dialog/special-ability-dialog.component';
 
 const MISSING_PARAMETER: Partial<Record<SpecialAbilityParameterKind, string>> = {
   armor: 'kein Rüstungsstück gewählt',
@@ -51,21 +44,12 @@ export class SpecialAbilitiesDisplayComponent implements OnInit {
 
   readonly groups = SPECIAL_ABILITY_GROUPS;
   readonly groupNames = SPECIAL_ABILITY_GROUP_NAMES;
-  readonly textMaxLength = SPECIAL_ABILITY_TEXT_MAX_LENGTH;
-
   catalog: SpecialAbilityDto[] = [];
   skills: Skill[] = [];
 
-  showAddSheet = false;
-  selectedAbilityId: number | null = null;
-  draft: ParameterDraft = { ...EMPTY_DRAFT };
-
-  /** The SF whose parameter is being changed, if any. */
-  editingId: number | null = null;
-  editDraft: ParameterDraft = { ...EMPTY_DRAFT };
-
   private toDelete: HeroSpecialAbilityDto | null = null;
   private deletionDialogRef: MatDialogRef<ConfirmDeletionComponent>;
+  private abilityDialogRef: MatDialogRef<SpecialAbilityDialogComponent>;
 
   constructor(
     private specialAbilityService: SpecialAbilityService,
@@ -80,25 +64,8 @@ export class SpecialAbilitiesDisplayComponent implements OnInit {
       .then((skills) => (this.skills = [...skills].sort((a, b) => a.name.localeCompare(b.name, 'de'))));
   }
 
-  catalogOf(group: SpecialAbilityGroup): SpecialAbilityDto[] {
-    return this.catalog.filter((sf) => sf.group === group);
-  }
-
   heroAbilitiesOf(group: SpecialAbilityGroup): HeroSpecialAbilityDto[] {
     return this.hero.specialAbilities.filter((sf) => sf.group === group);
-  }
-
-  get selectedAbility(): SpecialAbilityDto | undefined {
-    return this.catalog.find((sf) => sf.id === this.selectedAbilityId);
-  }
-
-  /** "200 AP", "150 AP, jedes weitere 100 AP", "20 × Aktivierungsfaktor". */
-  costText(sf: SpecialAbilityDto): string {
-    const parts: string[] = [];
-    if (sf.apCost !== null) parts.push(`${sf.apCost} AP`);
-    if (sf.apCostFurther !== null) parts.push(`jede weitere ${sf.apCostFurther} AP`);
-    if (sf.apCostNote) parts.push(sf.apCostNote);
-    return parts.join(', ');
   }
 
   missingText(sf: HeroSpecialAbilityDto): string {
@@ -109,48 +76,31 @@ export class SpecialAbilitiesDisplayComponent implements OnInit {
     return sf.parameterKind !== 'none';
   }
 
-  needsTalent(kind: SpecialAbilityParameterKind | undefined): boolean {
-    return kind === 'talent' || kind === 'talent_text';
+  openAddDialog(): void {
+    this.openDialog({ hero: this.hero, catalog: this.catalog, skills: this.skills }, (result) =>
+      this.specialAbilityService.add(this.hero, result.abilityId, result.parameter),
+    );
   }
 
-  needsText(kind: SpecialAbilityParameterKind | undefined): boolean {
-    return kind === 'text' || kind === 'talent_text';
+  openEditDialog(sf: HeroSpecialAbilityDto): void {
+    this.openDialog({ hero: this.hero, catalog: this.catalog, skills: this.skills, specialAbility: sf }, (result) =>
+      this.specialAbilityService.setParameter(this.hero, sf.id, result.parameter),
+    );
   }
 
-  openAddSheet(): void {
-    this.selectedAbilityId = null;
-    this.draft = { ...EMPTY_DRAFT };
-    this.showAddSheet = true;
-  }
-
-  cancelAdd(): void {
-    this.showAddSheet = false;
-  }
-
-  confirmAdd(): void {
-    const ability = this.selectedAbility;
-    if (!ability) return;
-    this.specialAbilityService.add(this.hero, ability.id, this.toParameter(ability.parameterKind, this.draft));
-    this.showAddSheet = false;
-  }
-
-  startEdit(sf: HeroSpecialAbilityDto): void {
-    this.editingId = sf.id;
-    this.editDraft = {
-      skillId: sf.skillId,
-      armorId: sf.armorId,
-      weaponId: sf.weaponId,
-      text: sf.parameterText ?? '',
-    };
-  }
-
-  cancelEdit(): void {
-    this.editingId = null;
-  }
-
-  confirmEdit(sf: HeroSpecialAbilityDto): void {
-    this.specialAbilityService.setParameter(this.hero, sf.id, this.toParameter(sf.parameterKind, this.editDraft));
-    this.editingId = null;
+  private openDialog(data: SpecialAbilityDialogData, onConfirm: (result: SpecialAbilityDialogResult) => void): void {
+    this.abilityDialogRef = this.dialog.open(SpecialAbilityDialogComponent, {
+      data,
+      width: '36rem',
+      maxWidth: '95vw',
+      autoFocus: 'dialog',
+    });
+    const dialog = this.abilityDialogRef.componentInstance;
+    dialog.confirm.subscribe((result: SpecialAbilityDialogResult) => {
+      onConfirm(result);
+      this.abilityDialogRef.close();
+    });
+    dialog.cancel.subscribe(() => this.abilityDialogRef.close());
   }
 
   askRemove(sf: HeroSpecialAbilityDto): void {
@@ -170,22 +120,5 @@ export class SpecialAbilitiesDisplayComponent implements OnInit {
     if (this.toDelete) this.specialAbilityService.remove(this.hero, this.toDelete.id);
     this.toDelete = null;
     this.deletionDialogRef.close();
-  }
-
-  private toParameter(kind: SpecialAbilityParameterKind, draft: ParameterDraft): SpecialAbilityParameter {
-    switch (kind) {
-      case 'talent':
-        return { skillId: draft.skillId };
-      case 'talent_text':
-        return { skillId: draft.skillId, text: draft.text };
-      case 'text':
-        return { text: draft.text };
-      case 'armor':
-        return { armorId: draft.armorId };
-      case 'weapon':
-        return { weaponId: draft.weaponId };
-      default:
-        return {};
-    }
   }
 }

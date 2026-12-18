@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  padding: 1.5rem 2rem;
+}
+
+.titleText {
+  margin-bottom: 1rem;
+}
+
+.search {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.catalogList {
+  max-height: 50vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  /* room for the entries' sketchy borders and shadows next to the scrollbar */
+  padding: 0.25rem 0.5rem 0.5rem 0.25rem;
+}
+
+.groupTitle {
+  font-weight: 700;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.catalogEntry {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  /* Full width minus the side margins, which leave room for the sketchy drop
+     shadow (more below and to the right, where it falls). */
+  box-sizing: border-box;
+  width: calc(100% - 1rem);
+  flex-shrink: 0;
+  text-align: left;
+  padding: 0.6rem 1rem;
+  margin: 0.2rem 0.75rem 0.5rem 0.25rem;
+}
+
+.catalogEntry.owned {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.entryName {
+  font-weight: 600;
+}
+
+.entryInfo {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.chosen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.chosenName {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.changeChoice {
+  white-space: nowrap;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+label select,
+label input {
+  width: 100%;
+}
+
+.hint {
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin: 0;
+}
+
+.warning {
+  color: #b00020;
+  opacity: 1;
+}
+
+.buttonRow {
+  margin-top: 1.5rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

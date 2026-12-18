@@ -1,0 +1,116 @@
+<div class="flex-col center">
+  <h4><i class="fa fa-star"></i></h4>
+  <h4 class="titleText">{{ title }}</h4>
+</div>
+
+@if (!selected) {
+  <div class="catalog">
+    <input
+      class="search"
+      type="search"
+      placeholder="Suchen, z.B. Finte oder Ausweichen"
+      [(ngModel)]="searchTerm"
+    />
+    <div class="catalogList">
+      @for (group of groups; track group) {
+        @if (matching(group).length > 0) {
+          <div class="groupTitle">{{ groupNames[group] }}</div>
+          @for (sf of matching(group); track sf.id) {
+            <button
+              class="catalogEntry"
+              [class.owned]="alreadyHas(sf)"
+              [disabled]="alreadyHas(sf)"
+              (click)="select(sf)"
+            >
+              <span class="entryName">{{ sf.name }}</span>
+              <span class="entryInfo">
+                @if (alreadyHas(sf)) {
+                  <i class="fa fa-check"></i> hat {{ hero.name }} schon
+                } @else {
+                  {{ costText(sf) }}
+                }
+              </span>
+            </button>
+          }
+        }
+      }
+      @if (nothingMatches) {
+        <p class="hint">Keine Sonderfertigkeit passt zu „{{ searchTerm }}“.</p>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="details">
+    @if (!editing) {
+      <div class="chosen">
+        <div>
+          <div class="chosenName">{{ selected.name }}</div>
+          <div class="hint">
+            {{ costText(selected) }}
+            @if (selected.prerequisiteNote) {
+              · {{ selected.prerequisiteNote }}
+            }
+          </div>
+        </div>
+        <button class="changeChoice" (click)="backToCatalog()">
+          <i class="fa fa-arrow-left"></i> andere wählen
+        </button>
+      </div>
+    }
+
+    @if (missingItem) {
+      <p class="hint warning"><i class="fa fa-exclamation-triangle"></i> {{ missingItem }}</p>
+    }
+    @if (needsTalent) {
+      <label>
+        Talent
+        <select [(ngModel)]="skillId">
+          <option [ngValue]="null" disabled>bitte wählen</option>
+          @for (skill of data.skills; track skill.id) {
+            <option [ngValue]="skill.id">{{ skill.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (needsText) {
+      <label>
+        {{ selected.parameterHint ?? 'Angabe' }}
+        <input [(ngModel)]="text" [maxlength]="textMaxLength" (keyup.enter)="raiseAccept()" />
+      </label>
+    }
+    @if (kind === 'armor' && !missingItem) {
+      <label>
+        Rüstungsstück
+        <select [(ngModel)]="armorId">
+          <option [ngValue]="null" disabled>bitte wählen</option>
+          @for (armor of hero.armor; track armor.id) {
+            <option [ngValue]="armor.id">{{ armor.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (kind === 'weapon' && !missingItem) {
+      <label>
+        Waffe
+        <select [(ngModel)]="weaponId">
+          <option [ngValue]="null" disabled>bitte wählen</option>
+          @for (weapon of hero.weapons; track weapon.id) {
+            <option [ngValue]="weapon.id">{{ weapon.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (kind === 'none') {
+      <p class="hint">{{ hero.name }} hat diese Sonderfertigkeit schon gelernt – sie wird nur eingetragen, ohne AP.</p>
+    }
+  </div>
+}
+
+<div class="buttonRow row">
+  <button (click)="raiseCancel()">Doch nicht.</button>
+  @if (selected) {
+    <button class="background-success" [disabled]="!canConfirm" (click)="raiseAccept()">
+      <i class="fa fa-check"></i> {{ editing ? 'Übernehmen' : 'Eintragen' }}
+    </button>
+  }
+</div>

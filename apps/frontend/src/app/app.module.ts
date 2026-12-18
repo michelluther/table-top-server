@@ -73,6 +73,7 @@ import { RulesPanelComponent } from './rules/rules-panel.component';
 import { ScrollSpyDirective } from './scroll-spy.directive';
 import { SpellCard } from './spell-card/spell-card.component';
 import { SpecialAbilitiesDisplayComponent } from './special-abilities-display/special-abilities-display.component';
+import { SpecialAbilityDialogComponent } from './special-ability-dialog/special-ability-dialog.component';
 import { SpellSearchComponent } from './spell-search/spell-search.component';
 import {
   MatchesSpellSearchTerm,
@@ -177,6 +178,7 @@ const routes: Routes = [
     TimerDialogComponent,
     EditSpellComponent,
     SpecialAbilitiesDisplayComponent,
+    SpecialAbilityDialogComponent,
   ],
   bootstrap: [AppComponent],
   imports: [
