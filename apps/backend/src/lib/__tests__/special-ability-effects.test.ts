@@ -5,7 +5,6 @@ import {
   familiarArmorEncumbrance,
   hasCombatReflexes,
   heroEncumbrance,
-  isFullyCalculated,
   isSpecializedIn,
   talentSpecializations,
   unarmedTechniqueBonus,
@@ -101,12 +100,5 @@ describe('Waffenspezialisierung, Waffenlose Kampftechnik, Talentspezialisierung'
       sf('talent_specialization', { skillId: 41, parameterText: 'Bäume' }),
     ];
     expect(talentSpecializations(abilities, SCHWIMMEN)).toEqual(['Tauchen', 'Strömung']);
-  });
-
-  it('leaves Hammerfaust and Unauer Schule named in the rules context: they do more than AT/PA +1', () => {
-    expect(isFullyCalculated('armor_familiarity_1')).toBe(true);
-    expect(isFullyCalculated('combat_reflexes')).toBe(true);
-    expect(isFullyCalculated('unarmed_technique')).toBe(false);
-    expect(isFullyCalculated(null)).toBe(false);
   });
 });

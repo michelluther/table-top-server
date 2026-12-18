@@ -47,9 +47,18 @@
       <p class="rules-thinking" role="status">Denkt nach – die Antwort wird ausgerechnet…</p>
     }
 
+    @if (result) {
+      <div class="rules-result" role="status">
+        <span class="rules-result-label">Ergebnis</span>
+        <strong>{{ result }}</strong>
+      </div>
+    } @else if (busy && !error) {
+      <div class="rules-result-pending" aria-hidden="true">Das Ergebnis steht hier, sobald die Erklärung fertig ist.</div>
+    }
+
     @if (answer) {
       <div class="rules-answer" aria-live="polite">
-        @for (segment of answerSegments; track segment) {
+        @for (segment of answerSegments; track $index) {
           @if (segment.bold) {
             <strong>{{ segment.text }}</strong>
           }
@@ -58,6 +67,13 @@
           }
         }
       </div>
+    }
+
+    @if (cutOff) {
+      <p class="rules-cut-off" role="status">
+        Die Antwort wurde abgeschnitten, sie ist zu lang geworden und unvollständig.
+        Stell eine engere Frage oder teil sie in mehrere auf.
+      </p>
     }
 
     @if (hero) {
@@ -74,7 +90,7 @@
 
     @if (sources.length) {
       <div class="rules-sources">
-        <h3>Gefundene Abschnitte</h3>
+        <h3>{{ sourcesCited ? 'Zitierte Abschnitte' : 'Gefundene Abschnitte' }}</h3>
         <ul>
           @for (source of sources; track source) {
             <li>

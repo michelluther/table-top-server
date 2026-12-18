@@ -3,14 +3,17 @@
  *
  * Retrieves the sections a question is about, asks the model with them and
  * streams the result as newline-delimited JSON events (see RulesStreamEvent).
+ * The model answers in the JSON format of rules-answer: the explanation is
+ * streamed as tokens, the result and the cited sections follow as events.
  * Dependencies are passed in, so tests can run it with a fake LLM.
  */
 
-import type { RulesHeroDto, RulesStreamEvent } from '@dsa-monorepo/shared-types';
+import type { RulesHeroDto, RulesSourceDto, RulesStreamEvent } from '@dsa-monorepo/shared-types';
 import { rulesQuestionSchema } from '@dsa-monorepo/validation';
 import type { LlmClient } from './llm-client';
 import type { HeroContextLoader } from './hero-context';
 import type { RulesIndex } from './rules-index';
+import { ANSWER_SCHEMA, createAnswerReader } from './rules-answer';
 import { buildRulesPrompt } from './rules-prompt';
 
 export interface RulesAskDependencies {
@@ -37,6 +40,18 @@ function ndjson(body: ReadableStream<Uint8Array> | string): Response {
 }
 
 export function createRulesAskHandler(deps: RulesAskDependencies) {
+  /** Splits cited section numbers into sources the index knows and unknown numbers. */
+  function citedSources(cited: string[]): { sources: RulesSourceDto[]; unknown: string[] } {
+    const index = deps.openIndex();
+    try {
+      const sources = index.findSections(cited).map(({ section, heading, page }) => ({ section, heading, page }));
+      const known = new Set(sources.map((s) => s.section));
+      return { sources, unknown: cited.filter((s) => !known.has(s)) };
+    } finally {
+      index.close();
+    }
+  }
+
   return async function handleRulesAsk(request: Request): Promise<Response> {
     const parsed = rulesQuestionSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
@@ -83,14 +98,27 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
           })
         );
         let thinking = false;
-        for await (const { kind, text } of deps.llm.streamChat(messages)) {
-          if (kind === 'reasoning') {
+        let cutOff = false;
+        const reader = createAnswerReader();
+        for await (const chunk of deps.llm.streamChat(messages, { schema: ANSWER_SCHEMA })) {
+          if (chunk.kind === 'cut-off') {
+            cutOff = true;
+            controller.enqueue(encode({ type: 'cut-off' }));
+            continue;
+          }
+          if (chunk.kind === 'reasoning') {
             // The model's deliberation is not shown; the panel only learns that it is thinking.
             if (!thinking) controller.enqueue(encode({ type: 'thinking' }));
             thinking = true;
             continue;
           }
-          controller.enqueue(encode({ type: 'token', text }));
+          const text = reader.push(chunk.text);
+          if (text) controller.enqueue(encode({ type: 'token', text }));
+        }
+        const answer = cutOff ? null : reader.finish();
+        if (answer) {
+          if (answer.result) controller.enqueue(encode({ type: 'result', text: answer.result }));
+          controller.enqueue(encode({ type: 'cited', ...citedSources(answer.cited) }));
         }
         controller.enqueue(encode({ type: 'done' }));
         controller.close();

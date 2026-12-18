@@ -14,9 +14,6 @@
 
 .ability {
   padding: 0.25rem 0;
-}
-
-.abilityRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -41,14 +38,6 @@
   gap: 0.25rem;
 }
 
-.parameterForm {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  text-align: left;
-}
-
-.hint,
 .empty {
   font-size: 0.85rem;
   opacity: 0.8;

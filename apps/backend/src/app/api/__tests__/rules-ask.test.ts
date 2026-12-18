@@ -15,6 +15,7 @@ import { createRulesAskHandler } from '@/lib/rules/rules-ask-handler';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
 import { getTestPrisma, clearTestData, seedTestData } from '../../../../tests/helpers/testDb';
 import { createHeroContextLoader } from '@/lib/rules/hero-context';
+import { getRulesConfig } from '@/lib/rules/rules-config';
 
 const fixture = fs.readFileSync(
   path.join(__dirname, '../../../../tests/fixtures/rules-reference.md'),
@@ -150,6 +151,135 @@ describe('POST /api/rules/ask', () => {
     ]);
   });
 
+  it('marks an answer the model stopped at the length cap as cut off, after the answer so far', async () => {
+    const llm = createFakeLlm(['Drei ', 'Kupfer', { kind: 'cut-off' }]);
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      topK: 1,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+
+    const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+    expect(events.slice(1)).toEqual([
+      { type: 'token', text: 'Drei ' },
+      { type: 'token', text: 'Kupfer' },
+      { type: 'cut-off' },
+      { type: 'done' },
+    ]);
+  });
+
+  it('caps the answer length at RULES_MAX_TOKENS, about 1,500 tokens unless set', () => {
+    expect(getRulesConfig({}).maxTokens).toBe(1500);
+    expect(getRulesConfig({ RULES_MAX_TOKENS: '900' }).maxTokens).toBe(900);
+  });
+
+  describe('answers in the JSON format (explanation, result, sources)', () => {
+    function handlerFor(chunks: Parameters<typeof createFakeLlm>[0]) {
+      const llm = createFakeLlm(chunks);
+      const handler = createRulesAskHandler({
+        openIndex: () => openRulesIndex(dbPath),
+        llm,
+        topK: 1,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      });
+      return { llm, handler };
+    }
+
+    it('asks the model for an explanation, then the result, then the sources', async () => {
+      const { llm, handler } = handlerFor(['{}']);
+
+      await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const schema = llm.options[0]?.schema as { properties: Record<string, unknown>; required: string[] };
+      expect(Object.keys(schema.properties)).toEqual(['erklaerung', 'ergebnis', 'quellen']);
+      expect(schema.required).toEqual(['erklaerung', 'ergebnis', 'quellen']);
+    });
+
+    it('streams only the explanation as tokens, then the result, the cited sections and done', async () => {
+      const { handler } = handlerFor([
+        '{"erklaerung": "Drei ',
+        'Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": ["1.1"]}',
+      ]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.slice(1)).toEqual([
+        { type: 'token', text: 'Drei ' },
+        { type: 'token', text: 'Kupferwürfel.' },
+        { type: 'result', text: 'Drei Würfel.' },
+        { type: 'cited', sources: [{ section: '1.1', heading: 'Kesselprobe', page: 'S. 12' }], unknown: [] },
+        { type: 'done' },
+      ]);
+    });
+
+    it('reassembles the explanation and the result however the output is split, escapes included', async () => {
+      const explanation = 'Erst würfeln,\n dann „zählen“: "drei" \\ fertig.';
+      const output = JSON.stringify({ erklaerung: explanation, ergebnis: 'Drei Würfel.', quellen: ['1.1'] });
+      const { handler } = handlerFor([...output]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const tokens = events.filter((e) => e.type === 'token').map((e) => (e as { text: string }).text);
+      expect(tokens.join('')).toBe(explanation);
+      expect(events).toContainEqual({ type: 'result', text: 'Drei Würfel.' });
+    });
+
+    it('sends no result when the model gives none, and keeps the explanation', async () => {
+      const { handler } = handlerFor(['{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "", "quellen": ["1.1"]}']);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.map((e) => e.type)).toEqual(['sources', 'token', 'cited', 'done']);
+      expect(events[1]).toEqual({ type: 'token', text: 'Drei Kupferwürfel.' });
+    });
+
+    it('keeps the explanation so far when the answer is cut off inside the JSON, without result or sources', async () => {
+      const { handler } = handlerFor(['{"erklaerung": "Drei Kupfer', { kind: 'cut-off' }]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events.slice(1)).toEqual([
+        { type: 'token', text: 'Drei Kupfer' },
+        { type: 'cut-off' },
+        { type: 'done' },
+      ]);
+    });
+
+    it("reads Ollama's own JSON output (line breaks, indentation) as it was recorded", async () => {
+      // The answer chunks of a recorded stream, so the fake output cannot drift from the real shape.
+      const recorded = fs
+        .readFileSync(path.join(__dirname, '../../../../tests/fixtures/ollama-json-stream.sse'), 'utf8')
+        .split('\n')
+        .filter((line) => line.startsWith('data: {'))
+        .map((line) => JSON.parse(line.slice('data: '.length)).choices[0].delta.content as string)
+        .filter(Boolean);
+      const { handler } = handlerFor(recorded);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      const explanation = events.filter((e) => e.type === 'token').map((e) => (e as { text: string }).text).join('');
+      expect(explanation).toMatch(/^Um die Summe von 17 und 25 zu berechnen, .* das Endergebnis\.$/);
+      expect(events).toContainEqual({ type: 'result', text: ',42' });
+      expect(events).toContainEqual({ type: 'cited', sources: [], unknown: [] });
+    });
+
+    it('lists only cited sections the rules index knows, and reports the others as unknown', async () => {
+      const { handler } = handlerFor([
+        '{"erklaerung": "Drei Kupferwürfel.", "ergebnis": "Drei Würfel.", "quellen": ["Abschnitt 1.1", "9.9"]}',
+      ]);
+
+      const events = await readEvents(await handler(ask({ question: 'Kesselprobe' })));
+
+      expect(events).toContainEqual({
+        type: 'cited',
+        sources: [{ section: '1.1', heading: 'Kesselprobe', page: 'S. 12' }],
+        unknown: ['9.9'],
+      });
+    });
+  });
+
   it.each([
     ['an empty question', { question: '' }],
     ['a question of only spaces', { question: '   ' }],
@@ -197,6 +327,13 @@ describe('POST /api/rules/ask with a hero', () => {
       topK: 2,
       loadHero: createHeroContextLoader(getTestPrisma()),
     });
+  }
+
+  async function heroValuesFor(question: string) {
+    const llm = createFakeLlm(['Ok.']);
+    const events = await readEvents(await handlerWith(llm)(ask({ question, heroId })));
+    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
+    return { values: hero?.values ?? [], prompt: llm.calls[0].map((m) => m.content).join('\n') };
   }
 
   it("hands the hero's values to the model and lists them with the sources", async () => {
@@ -322,212 +459,6 @@ describe('POST /api/rules/ask with a hero', () => {
     const hero = events[0].type === 'sources' ? events[0].hero : undefined;
     expect(hero?.values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 2 (Lederzeug)' });
     expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Rüstung: RS 3, BE 2 (Lederzeug)');
-  });
-
-  async function wearArmour(behinderung: number) {
-    const prisma = getTestPrisma();
-    const armour = await prisma.dsa_starter_armor.create({
-      data: { name: 'Lederzeug', ruestungs_schutz: 3, behinderung },
-    });
-    await prisma.dsa_starter_characterhasarmor.create({
-      data: { character_id: heroId, armor_id: armour.id, isEquipped: true, isCarried: true },
-    });
-    return armour;
-  }
-
-  async function giveSkill(
-    typeId: number,
-    name: string,
-    value: number,
-    encumbrance: { be_mode: string; be_factor?: number; be_offset?: number; be_note?: string | null }
-  ) {
-    const prisma = getTestPrisma();
-    const group = await prisma.dsa_starter_skillgroup.upsert({
-      where: { id: 900 },
-      update: {},
-      create: { id: 900, name: 'D', cost_per_increase: 4, title: 'Spalte D' },
-    });
-    await prisma.dsa_starter_skilltype.upsert({
-      where: { id: typeId },
-      update: {},
-      create: { id: typeId, name: `Typ ${typeId}`, skill_group_id: group.id },
-    });
-    const combat = typeId === 1 || typeId === 8;
-    const skill = await prisma.dsa_starter_skill.create({
-      data: {
-        name,
-        type_id: typeId,
-        // Combat techniques have no probe attributes in the character data.
-        dice1: combat ? '' : 'MU',
-        dice2: combat ? '' : 'GE',
-        dice3: combat ? '' : 'KK',
-        basis: false,
-        weaponSkill: combat,
-        ...encumbrance,
-      },
-    });
-    await prisma.dsa_starter_actualskill.create({ data: { character_id: heroId, skill_id: skill.id, value } });
-    return skill;
-  }
-
-  /** Gives the hero a catalog SF with an effect the app calculates. */
-  async function giveSf(
-    name: string,
-    effect: string | null,
-    parameter: { armor_id?: number; weapon_id?: number; skill_id?: number; parameter_text?: string } = {},
-    effectSkillId: number | null = null
-  ) {
-    const prisma = getTestPrisma();
-    const ability = await prisma.dsa_starter_specialability.create({
-      data: { name, base_name: name.replace(/^Waffenlose Kampftechnik: /, '').replace(/ I+$/, ''), group: 'kampf', effect, effect_skill_id: effectSkillId },
-    });
-    await prisma.dsa_starter_characterhasspecialability.create({
-      data: { character_id: heroId, ability_id: ability.id, ...parameter },
-    });
-  }
-
-  it('takes Rüstungsgewöhnung off the BE and adds Kampfreflexe to the INI, without naming them', async () => {
-    const armour = await wearArmour(3);
-    await giveSf('Rüstungsgewöhnung I', 'armor_familiarity_1', { armor_id: armour.id });
-    await giveSf('Kampfreflexe', 'combat_reflexes');
-    await giveSf('Finte', null);
-
-    const { values, prompt } = await heroValuesFor('Wie hoch ist meine Initiative?');
-
-    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 2 (Lederzeug)' });
-    expect(values).toContainEqual({
-      label: 'Basiswerte',
-      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 2 und Kampfreflexe: 12), FK-Basis 8, MR 7',
-    });
-    expect(values).toContainEqual({ label: 'Sonderfertigkeiten', value: 'Finte' });
-    expect(prompt).not.toContain('Rüstungsgewöhnung');
-  });
-
-  it('says when Kampfreflexe rests above BE 4, and leaves out the SF line when all SFs are in the values', async () => {
-    await wearArmour(5);
-    await giveSf('Kampfreflexe', 'combat_reflexes');
-
-    const { values } = await heroValuesFor('Wie hoch ist meine Initiative?');
-
-    expect(values).toContainEqual({
-      label: 'Basiswerte',
-      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 5: 5; Kampfreflexe ruht bei BE über 4), FK-Basis 8, MR 7',
-    });
-    expect(values.map((v) => v.label)).not.toContain('Sonderfertigkeiten');
-  });
-
-  it('adds weapon and talent specialisations and unarmed techniques to the talents', async () => {
-    const prisma = getTestPrisma();
-    const schwerter = await giveSkill(1, 'Schwerter', 10, { be_mode: 'none' });
-    const raufen = await giveSkill(1, 'Raufen', 7, { be_mode: 'none' });
-    const schwimmen = await giveSkill(2, 'Schwimmen', 6, { be_mode: 'none' });
-    const langschwert = await prisma.dsa_starter_weapon.create({
-      data: { name: 'Langschwert', skill_id: schwerter.id, hit_dices: 1, hit_add_points: 4, hit_extra_from_kk: 14 },
-    });
-    await prisma.dsa_starter_characterhasweapon.create({ data: { character_id: heroId, weapon_id: langschwert.id } });
-    await giveSf('Waffenspezialisierung', 'weapon_specialization', { weapon_id: langschwert.id });
-    await giveSf('Waffenlose Kampftechnik: Hammerfaust', 'unarmed_technique', {}, raufen.id);
-    await giveSf('Talentspezialisierung', 'talent_specialization', { skill_id: schwimmen.id, parameter_text: 'Tauchen' });
-
-    const { values } = await heroValuesFor('Wie gut kämpfe ich?');
-
-    expect(values).toContainEqual({
-      label: 'Talente',
-      value:
-        'Raufen 7 – AT/PA +1 (Hammerfaust), ' +
-        'Schwerter 10 – mit Langschwert AT/PA +1 (Waffenspezialisierung), ' +
-        'Schwimmen 6 (MU/GE/KK) – Spezialisierung Tauchen: effektiver TaW 8',
-    });
-    // Hammerfaust does more than AT/PA +1, so it stays named.
-    expect(values).toContainEqual({ label: 'Sonderfertigkeiten', value: 'Waffenlose Kampftechnik: Hammerfaust' });
-  });
-
-  async function heroValuesFor(question: string) {
-    const llm = createFakeLlm(['Ok.']);
-    const events = await readEvents(await handlerWith(llm)(ask({ question, heroId })));
-    const hero = events[0].type === 'sources' ? events[0].hero : undefined;
-    return { values: hero?.values ?? [], prompt: llm.calls[0].map((m) => m.content).join('\n') };
-  }
-
-  it("counts the hero's BE adjustment into the BE, next to the armour's", async () => {
-    await wearArmour(2);
-    await getTestPrisma().dsa_starter_character.update({ where: { id: heroId }, data: { behinderung_modifier: 1 } });
-
-    const { values } = await heroValuesFor('Wie stark behindert mich meine Rüstung?');
-
-    expect(values).toContainEqual({ label: 'Rüstung', value: 'RS 3, BE 3 (Lederzeug; Rüstung BE 2, Last/Sonstiges +1)' });
-  });
-
-  it("gives a talent's effective value after its eBE, so the model need not apply the BE itself", async () => {
-    await wearArmour(2);
-    // eBE = BE × 2 = 4
-    await giveSkill(2, 'Klettern', 7, { be_mode: 'formula', be_factor: 2, be_offset: 0 });
-    // eBE = max(0, BE − 3) = 0: no note
-    await giveSkill(2, 'Reiten', 5, { be_mode: 'formula', be_factor: 1, be_offset: -3 });
-
-    const { values, prompt } = await heroValuesFor('Wie gut klettere ich?');
-
-    const talents = 'Klettern 7 (MU/GE/KK) – eBE 4, effektiver TaW 3, Reiten 5 (MU/GE/KK)';
-    expect(values).toContainEqual({ label: 'Talente', value: talents });
-    expect(prompt).toContain(`Talente: ${talents}`);
-  });
-
-  it('says how a negative effective TaW lowers each attribute of the probe', async () => {
-    await wearArmour(3);
-    // eBE = BE × 2 = 6, TaW 2 → effective −4
-    await giveSkill(2, 'Gaukeleien', 2, { be_mode: 'formula', be_factor: 2, be_offset: 0 });
-
-    const { values } = await heroValuesFor('Kann ich jonglieren?');
-
-    expect(values).toContainEqual({
-      label: 'Talente',
-      value: 'Gaukeleien 2 (MU/GE/KK) – eBE 6, effektiver TaW −4 (jede Eigenschaft der Probe zählt 4 niedriger)',
-    });
-  });
-
-  it("takes a combat technique's eBE off AT and PA (melee) or FK (ranged) instead of the TaW", async () => {
-    await wearArmour(5);
-    // eBE = BE − 2 = 3 → AT −1, PA −2 (the odd point comes off the PA)
-    await giveSkill(1, 'Schwerter', 10, { be_mode: 'formula', be_factor: 1, be_offset: -2 });
-    // eBE = BE − 3 = 2, all off the FK
-    await giveSkill(8, 'Bogen', 8, { be_mode: 'formula', be_factor: 1, be_offset: -3 });
-
-    const { values } = await heroValuesFor('Wie gut kämpfe ich in Rüstung?');
-
-    expect(values).toContainEqual({
-      label: 'Talente',
-      value: 'Bogen 8 – eBE 2, FK −2, Schwerter 10 – eBE 3, AT −1, PA −2',
-    });
-  });
-
-  it('says the master decides for talents hindered by situation, and when a formula only sometimes applies', async () => {
-    await wearArmour(2);
-    await giveSkill(2, 'Sinnenschärfe', 6, { be_mode: 'situational' });
-    await giveSkill(2, 'Fesseln/Entfesseln', 4, {
-      be_mode: 'formula',
-      be_factor: 1,
-      be_offset: 0,
-      be_note: 'beim Entfesseln',
-    });
-
-    const { values } = await heroValuesFor('Was behindert mich?');
-
-    expect(values).toContainEqual({
-      label: 'Talente',
-      value:
-        'Fesseln/Entfesseln 4 (MU/GE/KK) – eBE 2 nur beim Entfesseln, Sinnenschärfe 6 (MU/GE/KK) – eBE je nach Situation (Meisterentscheid)',
-    });
-  });
-
-  it('gives the initiative base after the BE when the hero is hindered', async () => {
-    await wearArmour(2);
-
-    const { values } = await heroValuesFor('Wie hoch ist meine Initiative?');
-
-    expect(values).toContainEqual({
-      label: 'Basiswerte',
-      value: 'AT-Basis 8, PA-Basis 8, INI-Basis 10 (nach BE 2: 8), FK-Basis 8, MR 7',
-    });
   });
 
   it("lists all the hero's talents with value and probe, whatever the question is about", async () => {

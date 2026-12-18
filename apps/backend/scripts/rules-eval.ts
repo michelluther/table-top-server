@@ -46,6 +46,7 @@ async function main() {
         reasoningEffort: config.reasoningEffort,
         temperature: config.temperature,
         presencePenalty: config.presencePenalty,
+        maxTokens: config.maxTokens,
       }),
       topK: config.topK,
       loadHero: createHeroContextLoader(prisma),
@@ -54,7 +55,7 @@ async function main() {
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const resultsPath = path.join(dir, `results-${mode}-${stamp}.json`);
-  const settings = { mode, model: config.model, reasoningEffort: config.reasoningEffort, topK: config.topK, temperature: config.temperature, presencePenalty: config.presencePenalty };
+  const settings = { mode, model: config.model, reasoningEffort: config.reasoningEffort, topK: config.topK, temperature: config.temperature, presencePenalty: config.presencePenalty, maxTokens: config.maxTokens };
   fs.writeFileSync(resultsPath, JSON.stringify({ settings, ...report }, null, 2));
 
   // Console output: numbers and section numbers only.
@@ -70,6 +71,7 @@ async function main() {
     console.log(`First token: median ${(median(firsts) / 1000).toFixed(1)} s · Total: median ${(median(totals) / 1000).toFixed(1)} s`);
     const errors = report.results.filter((r) => r.error).length;
     if (errors) console.log(`${errors} questions ended with an error`);
+    if (report.cutOffCount) console.log(`${report.cutOffCount} answers cut off at the length cap (${config.maxTokens} tokens)`);
   }
   console.log(`Results: ${resultsPath}`);
   await prisma.$disconnect();

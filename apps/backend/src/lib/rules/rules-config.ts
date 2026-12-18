@@ -11,6 +11,8 @@
  * - RULES_TEMPERATURE: sampling temperature, default 0.2 (rules answers should
  *   not vary from one ask to the next)
  * - RULES_PRESENCE_PENALTY: default 0 (calculations repeat numbers on purpose)
+ * - RULES_MAX_TOKENS: cap on the answer length, reasoning included, default
+ *   1500 (a normal answer is about 300; a runaway one stops here, marked cut off)
  */
 
 import fs from 'fs';
@@ -40,6 +42,7 @@ export interface RulesConfig {
   topK: number;
   temperature: number;
   presencePenalty: number;
+  maxTokens: number;
 }
 
 export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfig {
@@ -55,5 +58,6 @@ export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfi
     topK: Number(env.RULES_TOP_K ?? 6),
     temperature: Number(env.RULES_TEMPERATURE ?? 0.2),
     presencePenalty: Number(env.RULES_PRESENCE_PENALTY ?? 0),
+    maxTokens: Number(env.RULES_MAX_TOKENS ?? 1500),
   };
 }

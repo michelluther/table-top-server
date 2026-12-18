@@ -30,6 +30,24 @@ export interface RulesReviewRunData extends RulesReviewRun {
   results: RulesEvaluationResult[];
 }
 
+/** A grading agent's suggestion for one answer, shown to the GM next to the grade buttons. */
+export interface RulesSuggestion {
+  grade: RulesGrade;
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+}
+
+/** Suggestions by run id (result file name), then by question index. */
+export type RulesSuggestions = Record<string, Record<number, RulesSuggestion>>;
+
+export interface RulesAgreementSummary {
+  id: string;
+  /** Answers both the GM and the agent graded. */
+  compared: number;
+  /** Of those, the answers where both gave the same grade. */
+  agreed: number;
+}
+
 export interface RulesGradeSummary {
   id: string;
   label: string;
@@ -51,6 +69,25 @@ export function summarizeGrades(runs: RulesReviewRun[], grades: RulesGrades): Ru
   });
 }
 
+export function summarizeAgreement(
+  runs: RulesReviewRun[],
+  grades: RulesGrades,
+  suggestions: RulesSuggestions
+): RulesAgreementSummary[] {
+  return runs.map(({ id, questionCount }) => {
+    let compared = 0;
+    let agreed = 0;
+    for (let i = 0; i < questionCount; i++) {
+      const own = grades[id]?.[i]?.grade;
+      const suggested = suggestions[id]?.[i]?.grade;
+      if (!own || !suggested) continue;
+      compared++;
+      if (own === suggested) agreed++;
+    }
+    return { id, compared, agreed };
+  });
+}
+
 /** JSON that is safe inside a <script> element. */
 function scriptJson(value: unknown): string {
   // Escaping < keeps </script> and <!-- inside answers from ending the element.
@@ -61,7 +98,11 @@ function scriptJson(value: unknown): string {
  * The review page. All content is rendered in the browser with textContent,
  * so answers and questions are never interpreted as HTML.
  */
-export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades): string {
+export function renderReviewPage(
+  runs: RulesReviewRunData[],
+  grades: RulesGrades,
+  suggestions: RulesSuggestions = {}
+): string {
   return `<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -99,6 +140,12 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
   .missing { color: var(--bad); font-weight: 600; }
   .answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
   .error { color: var(--bad); }
+  .cut-off { color: var(--bad); font-weight: 600; font-size: .85rem; }
+  .result { border: 1px solid var(--line); border-radius: .35rem; padding: .4rem .6rem; display: grid; gap: .2rem; }
+  .result .label { color: var(--muted); font-size: .8rem; }
+  .result.missing { color: var(--muted); font-style: italic; }
+  .cited { font-size: .82rem; color: var(--muted); }
+  .cited .unknown { color: var(--bad); }
   .grade { display: flex; gap: .35rem; flex-wrap: wrap; }
   .grade button { font: inherit; font-size: .85rem; padding: .25rem .7rem; border-radius: 1rem; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
   .grade button[aria-pressed="true"][data-grade="correct"] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
@@ -109,6 +156,14 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
   details.prompt .message { margin-top: .5rem; }
   details.prompt .role { font-weight: 600; color: var(--accent); }
   details.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; margin: .25rem 0 0; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; font: .8rem/1.4 ui-monospace, monospace; }
+  .suggestion { font-size: .82rem; border-left: 3px solid var(--line); padding: .25rem .5rem; display: grid; gap: .25rem; }
+  .suggestion[data-grade="correct"] { border-color: var(--ok); }
+  .suggestion[data-grade="partial"] { border-color: var(--part); }
+  .suggestion[data-grade="wrong"] { border-color: var(--bad); }
+  .suggestion .head { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+  .suggestion .who { color: var(--muted); }
+  .suggestion .differs { color: var(--bad); font-weight: 600; }
+  .suggestion button { font: inherit; font-size: .8rem; padding: .1rem .5rem; border-radius: 1rem; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
   textarea { width: 100%; font: inherit; font-size: .85rem; padding: .35rem; border: 1px solid var(--line); border-radius: .35rem; background: transparent; color: var(--fg); resize: vertical; }
 </style>
 </head>
@@ -120,10 +175,11 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
   </details>
 </header>
 <main id="questions"></main>
-<script type="application/json" id="data">${scriptJson({ runs, grades })}</script>
+<script type="application/json" id="data">${scriptJson({ runs, grades, suggestions })}</script>
 <script>
 (() => {
-  const { runs, grades } = JSON.parse(document.getElementById('data').textContent);
+  const { runs, grades, suggestions } = JSON.parse(document.getElementById('data').textContent);
+  const CONFIDENCE = { high: 'sicher', medium: 'ziemlich sicher', low: 'unsicher' };
   const LABELS = { correct: 'richtig', partial: 'teilweise', wrong: 'falsch' };
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -152,11 +208,18 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
       }
       const open = run.questionCount - counts.correct - counts.partial - counts.wrong;
       openTotal += open;
+      let compared = 0, agreed = 0;
+      for (let i = 0; i < run.questionCount; i++) {
+        const own = grades[run.id]?.[i]?.grade, suggested = suggestions[run.id]?.[i]?.grade;
+        if (own && suggested) { compared++; if (own === suggested) agreed++; }
+      }
       box.append(el('span', {}, run.label + ': ',
         el('b', { textContent: counts.correct }), ' richtig · ',
         el('b', { textContent: counts.partial }), ' teilweise · ',
         el('b', { textContent: counts.wrong }), ' falsch · ',
-        el('b', { textContent: open }), ' offen'));
+        el('b', { textContent: open }), ' offen',
+        compared ? ' · Agent gleich bei ' : null,
+        compared ? el('b', { textContent: agreed + ' von ' + compared }) : null));
     }
     document.getElementById('summary-short').textContent =
       runs.length + ' Läufe · ' + (openTotal ? openTotal + ' Antworten offen' : 'alles bewertet');
@@ -206,6 +269,34 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
         });
         return b;
       });
+      const s = suggestions[run.id]?.[i];
+      let suggestion = null;
+      const markDiffers = () => {
+        if (!suggestion) return;
+        const differs = suggestion.querySelector('.differs');
+        differs.textContent = e.grade && e.grade !== s.grade ? 'weicht von deiner Bewertung ab' : '';
+      };
+      if (s) {
+        const adopt = el('button', { type: 'button', textContent: 'übernehmen' });
+        adopt.addEventListener('click', () => {
+          e.grade = s.grade;
+          for (const other of buttons) other.setAttribute('aria-pressed', String(e.grade === other.dataset.grade));
+          markDiffers();
+          renderSummary();
+          save();
+        });
+        suggestion = el('div', { className: 'suggestion' },
+          el('div', { className: 'head' },
+            el('span', { className: 'who', textContent: 'Vorschlag des Agenten:' }),
+            el('b', { textContent: LABELS[s.grade] }),
+            el('span', { className: 'who', textContent: '(' + (CONFIDENCE[s.confidence] ?? s.confidence) + ')' }),
+            adopt,
+            el('span', { className: 'differs' })),
+          el('div', { textContent: s.reason }));
+        suggestion.dataset.grade = s.grade;
+        for (const b of buttons) b.addEventListener('click', markDiffers);
+        markDiffers();
+      }
       const ROLES = { system: 'System', user: 'Frage', assistant: 'Modell' };
       const prompt = el('details', { className: 'prompt' },
         el('summary', { textContent: r.prompt
@@ -226,8 +317,20 @@ export function renderReviewPage(runs: RulesReviewRunData[], grades: RulesGrades
       const comment = el('textarea', { rows: 2, placeholder: 'Kommentar (was fehlt, was ist falsch?)', value: e.comment });
       comment.addEventListener('input', () => { e.comment = comment.value; save(); });
       runsBox.append(el('section', { className: 'run' },
-        el('h3', { textContent: run.label }), facts, answer, prompt,
-        el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
+        el('h3', { textContent: run.label }), facts,
+        r.result === undefined
+          ? null
+          : r.result
+            ? el('div', { className: 'result' }, el('span', { className: 'label', textContent: 'Ergebnis (oben in der App)' }), el('b', { textContent: r.result }))
+            : el('div', { className: 'result missing', textContent: 'Kein Ergebnis oben – die App zeigt nur die Erklärung.' }),
+        answer,
+        r.cutOff ? el('div', { className: 'cut-off', textContent: '✂ Abgeschnitten: Das Modell hat an der Längengrenze aufgehört, die Antwort ist unvollständig.' }) : null,
+        r.citedSections === undefined
+          ? null
+          : el('div', { className: 'cited' }, 'Zitiert: ' + (r.citedSections.join(', ') || '–'),
+              r.unknownSections?.length ? el('span', { className: 'unknown', textContent: ' · unbekannt, nicht angezeigt: ' + r.unknownSections.join(', ') }) : null),
+        prompt,
+        suggestion, el('div', { className: 'grade', role: 'group', ariaLabel: 'Bewertung' }, ...buttons), comment));
     }
     container.append(el('article', { className: 'question' },
       el('div', { className: 'head' }, el('h2', { textContent: (i + 1) + '. ' + q.question }), meta), runsBox));

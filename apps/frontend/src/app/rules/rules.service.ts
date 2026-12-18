@@ -15,7 +15,7 @@ export const RULES_FETCH = new InjectionToken<typeof fetch>('RULES_FETCH', {
 
 /**
  * Asks POST /api/rules/ask and emits the streamed answer events
- * (sources, token…, done).
+ * (sources, thinking, token…, cut-off, done).
  */
 @Injectable({ providedIn: 'root' })
 export class RulesService {

@@ -100,12 +100,3 @@ export function talentSpecializations(abilities: SpecialAbilityEffectSource[], s
     .filter((sf) => sf.effect === 'talent_specialization' && sf.skillId === skillId && sf.parameterText)
     .map((sf) => sf.parameterText as string);
 }
-
-/**
- * SFs whose whole effect is already in the calculated values (BE, INI, AT/PA,
- * FK, TaW), so the rules context need not name them. Hammerfaust and Unauer
- * Schule do more than AT/PA +1 (Finte, Wuchtschlag), so they stay named.
- */
-export function isFullyCalculated(effect: SpecialAbilityEffect | null): boolean {
-  return effect !== null && effect !== 'unarmed_technique';
-}
