@@ -1,0 +1,1 @@
+{"object":"list","data":[{"object":"embedding","embedding":[0.025778016,-0.018538047,-0.014850337,0.029607553],"index":0},{"object":"embedding","embedding":[0.0028894076,-0.035346005,-0.011168222,-0.0065094675],"index":1}],"model":"qwen3-embedding:0.6b","usage":{"prompt_tokens":24,"total_tokens":24}}

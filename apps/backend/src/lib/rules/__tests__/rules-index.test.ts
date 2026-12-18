@@ -8,7 +8,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildRulesIndex, openRulesIndex } from '../rules-index';
+import { buildRulesIndex, embedRulesIndex, openRulesIndex } from '../rules-index';
+import { createFakeEmbedder } from '../../../../tests/helpers/fakeEmbedder';
 
 const fixture = fs.readFileSync(
   path.join(__dirname, '../../../../tests/fixtures/rules-reference.md'),
@@ -146,5 +147,86 @@ describe('Rules index', () => {
 
     expect(oldHits).toEqual([]);
     expect(newHits.map((s) => s.section)).toEqual(['9']);
+  });
+  describe('searched by meaning too', () => {
+    it('finds the section a paraphrased question is about, which the keywords miss', async () => {
+      const embedder = createFakeEmbedder();
+      buildRulesIndex(fixture, dbPath);
+      await embedRulesIndex(dbPath, embedder);
+      const index = openRulesIndex(dbPath);
+
+      const question = 'Wie gewinnt man an Höhe?';
+      const byKeyword = index.search(question, 3);
+      const hybrid = index.search(question, 3, await embedder.embedQuery(question));
+      index.close();
+
+      expect(byKeyword.map((s) => s.section)).not.toContain('2.2');
+      expect(hybrid.map((s) => s.section)).toContain('2.2');
+    });
+
+    it('still finds a table row by its exact name first', async () => {
+      const embedder = createFakeEmbedder();
+      buildRulesIndex(fixture, dbPath);
+      await embedRulesIndex(dbPath, embedder);
+      const index = openRulesIndex(dbPath);
+
+      const [best] = index.search('Kristallkanone', 3, await embedder.embedQuery('Kristallkanone'));
+      index.close();
+
+      expect(best).toMatchObject({ section: '2.4', table: 'Bordwaffen' });
+      expect(best.body).toBe('Waffe: Kristallkanone · Schaden: 3W6+2 · Reichweite: 80 Schritt');
+    });
+
+    it('keeps at most two rows of a table and never returns the always-included sections', async () => {
+      const embedder = createFakeEmbedder();
+      buildRulesIndex(fixture, dbPath);
+      await embedRulesIndex(dbPath, embedder);
+      const index = openRulesIndex(dbPath);
+
+      const question = 'Wie viele Schritt weit schießen Bordwaffen?';
+      const hits = index.search(question, 6, await embedder.embedQuery(question));
+      index.close();
+
+      expect(hits.filter((s) => s.table === 'Bordwaffen')).toHaveLength(2);
+      expect(hits.map((s) => s.section)).not.toContain('0');
+      expect(hits.map((s) => s.section)).not.toContain('12');
+    });
+
+    it('reports an unreachable embedding model and is then searched by keywords only', async () => {
+      buildRulesIndex(fixture, dbPath);
+      const report = await embedRulesIndex(dbPath, createFakeEmbedder({ failing: true }));
+      const index = openRulesIndex(dbPath);
+
+      const question = 'Wie gewinnt man an Höhe?';
+      const vector = await createFakeEmbedder().embedQuery(question);
+      const hits = index.search(question, 3, vector);
+      const byKeyword = index.search(question, 3);
+      index.close();
+
+      expect(report).toEqual({ embedded: 0, error: 'fetch failed' });
+      expect(hits).toEqual(byKeyword);
+    });
+
+    it('a rebuild drops the embeddings of the previous build', async () => {
+      const embedder = createFakeEmbedder();
+      buildRulesIndex(fixture, dbPath);
+      await embedRulesIndex(dbPath, embedder);
+      buildRulesIndex(fixture, dbPath);
+      const index = openRulesIndex(dbPath);
+
+      const question = 'Wie gewinnt man an Höhe?';
+      const hits = index.search(question, 3, await embedder.embedQuery(question));
+      index.close();
+
+      expect(hits.map((s) => s.section)).not.toContain('2.2');
+    });
+
+    it('reports how many entries were embedded', async () => {
+      buildRulesIndex(fixture, dbPath);
+      const report = await embedRulesIndex(dbPath, createFakeEmbedder());
+
+      // 8 prose entries (2.5 is only a table) and 9 table rows; the always-included sections are not searched.
+      expect(report).toEqual({ embedded: 17 });
+    });
   });
 });

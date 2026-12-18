@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma';
 import { createHeroContextLoader } from '@/lib/rules/hero-context';
+import { embedderFor } from '@/lib/rules/embedder';
 import { createOllamaClient } from '@/lib/rules/ollama-client';
 import { getRulesConfig } from '@/lib/rules/rules-config';
 import { openRulesIndex } from '@/lib/rules/rules-index';
@@ -28,6 +29,7 @@ const handleRulesAsk = createRulesAskHandler({
     presencePenalty: config.presencePenalty,
     maxTokens: config.maxTokens,
   }),
+  embedder: embedderFor(config),
   topK: config.topK,
   loadHero: createHeroContextLoader(prisma),
 });

@@ -10,13 +10,14 @@
  * and writes <RULES_EVAL_DIR>/results-<mode>-<timestamp>.json. RULES_EVAL_DIR defaults to
  * rules-eval/ in the repository root. Both files quote rules: the folder is gitignored and
  * must never be committed. Index, model, top-k and reasoning come from the rules config
- * (RULES_INDEX_PATH, RULES_MODEL, RULES_TOP_K, RULES_REASONING).
+ * (RULES_INDEX_PATH, RULES_MODEL, RULES_EMBEDDING_MODEL, RULES_TOP_K, RULES_REASONING).
  */
 
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '../src/lib/prisma';
 import { createHeroContextLoader } from '../src/lib/rules/hero-context';
+import { embedderFor } from '../src/lib/rules/embedder';
 import { createOllamaClient } from '../src/lib/rules/ollama-client';
 import { getRulesConfig } from '../src/lib/rules/rules-config';
 import { runRulesEvaluation, type RulesEvaluationCase } from '../src/lib/rules/rules-evaluation';
@@ -48,6 +49,7 @@ async function main() {
         presencePenalty: config.presencePenalty,
         maxTokens: config.maxTokens,
       }),
+      embedder: embedderFor(config),
       topK: config.topK,
       loadHero: createHeroContextLoader(prisma),
     },
@@ -55,7 +57,7 @@ async function main() {
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const resultsPath = path.join(dir, `results-${mode}-${stamp}.json`);
-  const settings = { mode, model: config.model, reasoningEffort: config.reasoningEffort, topK: config.topK, temperature: config.temperature, presencePenalty: config.presencePenalty, maxTokens: config.maxTokens };
+  const settings = { mode, model: config.model, embeddingModel: config.embeddingModel, reasoningEffort: config.reasoningEffort, topK: config.topK, temperature: config.temperature, presencePenalty: config.presencePenalty, maxTokens: config.maxTokens };
   fs.writeFileSync(resultsPath, JSON.stringify({ settings, ...report }, null, 2));
 
   // Console output: numbers and section numbers only.

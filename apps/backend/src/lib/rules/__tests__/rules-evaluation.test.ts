@@ -9,7 +9,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildRulesIndex, openRulesIndex } from '../rules-index';
+import { buildRulesIndex, embedRulesIndex, openRulesIndex } from '../rules-index';
+import { createFakeEmbedder } from '../../../../tests/helpers/fakeEmbedder';
 import { runRulesEvaluation } from '../rules-evaluation';
 import { ANSWER_SCHEMA } from '../rules-answer';
 import type { LlmClient } from '../llm-client';
@@ -60,6 +61,24 @@ describe('Rules evaluation', () => {
       { hit: false, missing: ['2.2'] },
     ]);
     expect(report.results[0].retrievedSections[0]).toBe('1.1');
+  });
+
+  it('in retrieval mode searches by meaning too when given an embedder, like the app', async () => {
+    await embedRulesIndex(dbPath, createFakeEmbedder());
+
+    const report = await runRulesEvaluation({
+      mode: 'retrieval',
+      cases: [{ question: 'Wie gewinnt man an Höhe?', expectedSections: ['2.2'] }],
+      deps: {
+        openIndex: () => openRulesIndex(dbPath),
+        llm: createFakeLlm(['egal']),
+        embedder: createFakeEmbedder(),
+        topK: 3,
+        loadHero: createHeroContextLoader(getTestPrisma()),
+      },
+    });
+
+    expect(report.results[0]).toMatchObject({ hit: true, missingSections: [] });
   });
 
   it('in full mode asks the model like the app does and records the answer, thinking and timings', async () => {

@@ -10,7 +10,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { RulesStreamEvent } from '@dsa-monorepo/shared-types';
-import { buildRulesIndex, openRulesIndex } from '@/lib/rules/rules-index';
+import { buildRulesIndex, embedRulesIndex, openRulesIndex } from '@/lib/rules/rules-index';
+import { createFakeEmbedder } from '../../../../tests/helpers/fakeEmbedder';
 import { createRulesAskHandler } from '@/lib/rules/rules-ask-handler';
 import { createFakeLlm } from '../../../../tests/helpers/fakeLlm';
 import { getTestPrisma, clearTestData, seedTestData } from '../../../../tests/helpers/testDb';
@@ -299,6 +300,58 @@ describe('POST /api/rules/ask', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: 'invalid_input' });
     expect(llm.calls).toHaveLength(0);
+  });
+});
+
+describe('POST /api/rules/ask searched by meaning', () => {
+  let dir: string;
+  let dbPath: string;
+
+  beforeEach(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-ask-meaning-'));
+    dbPath = path.join(dir, 'rules-index.sqlite3');
+    buildRulesIndex(fixture, dbPath);
+    await embedRulesIndex(dbPath, createFakeEmbedder());
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('embeds the question and hands the section it means to the model', async () => {
+    const embedder = createFakeEmbedder();
+    const llm = createFakeLlm(['Ballast abwerfen.']);
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      embedder,
+      topK: 3,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+
+    const events = await readEvents(await handler(ask({ question: 'Wie gewinnt man an Höhe?' })));
+
+    expect(embedder.queries).toEqual(['Wie gewinnt man an Höhe?']);
+    const sources = events[0].type === 'sources' ? events[0].sources.map((s) => s.section) : [];
+    expect(sources).toContain('2.2');
+    expect(llm.calls[0].map((m) => m.content).join('\n')).toContain('Ein Sandsack Ballast hebt das Luftschiff');
+  });
+
+  it('answers from the keyword search when the embedding model is not reachable', async () => {
+    const llm = createFakeLlm(['Drei Kupferwürfel.']);
+    const handler = createRulesAskHandler({
+      openIndex: () => openRulesIndex(dbPath),
+      llm,
+      embedder: createFakeEmbedder({ failing: true }),
+      topK: 2,
+      loadHero: createHeroContextLoader(getTestPrisma()),
+    });
+
+    const events = await readEvents(await handler(ask({ question: 'Wie funktioniert eine Kesselprobe?' })));
+
+    expect(events[0]).toMatchObject({ type: 'sources', sources: [{ section: '1.1' }] });
+    expect(events.at(-1)).toEqual({ type: 'done' });
+    expect(llm.calls).toHaveLength(1);
   });
 });
 

@@ -1,7 +1,8 @@
 /**
  * Handler for POST /api/rules/ask.
  *
- * Retrieves the sections a question is about, asks the model with them and
+ * Retrieves the sections a question is about (by keywords, and by meaning
+ * when an embedder is given and reachable), asks the model with them and
  * streams the result as newline-delimited JSON events (see RulesStreamEvent).
  * The model answers in the JSON format of rules-answer: the explanation is
  * streamed as tokens, the result and the cited sections follow as events.
@@ -10,6 +11,7 @@
 
 import type { RulesHeroDto, RulesSourceDto, RulesStreamEvent } from '@dsa-monorepo/shared-types';
 import { rulesQuestionSchema } from '@dsa-monorepo/validation';
+import { embedQuestion, type Embedder } from './embedder';
 import type { LlmClient } from './llm-client';
 import type { HeroContextLoader } from './hero-context';
 import type { RulesIndex } from './rules-index';
@@ -19,6 +21,8 @@ import { buildRulesPrompt } from './rules-prompt';
 export interface RulesAskDependencies {
   openIndex: () => RulesIndex;
   llm: LlmClient;
+  /** Embeds the question, so the index is searched by meaning too; without it, by keywords only. */
+  embedder?: Embedder;
   topK: number;
   loadHero: HeroContextLoader;
 }
@@ -62,12 +66,13 @@ export function createRulesAskHandler(deps: RulesAskDependencies) {
     }
     const { question, heroId } = parsed.data;
 
+    const questionVector = await embedQuestion(deps.embedder, question);
     const index = deps.openIndex();
     let sections;
     let alwaysIncluded;
     try {
       alwaysIncluded = index.alwaysIncluded();
-      sections = index.search(question, deps.topK);
+      sections = index.search(question, deps.topK, questionVector);
     } finally {
       index.close();
     }

@@ -8,6 +8,7 @@
  */
 
 import type { RulesStreamEvent } from '@dsa-monorepo/shared-types';
+import { embedQuestion } from './embedder';
 import type { ChatMessage, LlmClient } from './llm-client';
 import { createRulesAskHandler, type RulesAskDependencies } from './rules-ask-handler';
 
@@ -124,13 +125,17 @@ async function askLikeTheApp(
 
 export async function runRulesEvaluation(options: RulesEvaluationOptions): Promise<RulesEvaluationReport> {
   const { cases, deps } = options;
+  const questionVectors =
+    options.mode === 'retrieval' ? await Promise.all(cases.map((c) => embedQuestion(deps.embedder, c.question))) : [];
   const index = deps.openIndex();
   let always: Set<string>;
   let results: RulesEvaluationResult[] = [];
   try {
     always = new Set(index.alwaysIncluded().map((s) => s.section));
     if (options.mode === 'retrieval') {
-      results = cases.map((c) => judge(c, index.search(c.question, deps.topK).map((s) => s.section), always));
+      results = cases.map((c, i) =>
+        judge(c, index.search(c.question, deps.topK, questionVectors[i]).map((s) => s.section), always)
+      );
     }
   } finally {
     index.close();
