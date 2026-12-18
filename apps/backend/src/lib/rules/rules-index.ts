@@ -6,9 +6,15 @@
  * FTS5 full-text index, so a rules question can be answered from the few
  * sections it is about. Tables are split into one entry per row, so a question
  * about one weapon or spell does not pull in the whole table.
+ *
+ * Each entry can also get an embedding from a local embedding model, stored in
+ * the same file. A question is then searched both by keywords and by meaning,
+ * and the two rankings are merged (reciprocal rank fusion): a paraphrased
+ * question finds its rule, an exact name still finds its table row.
  */
 
 import Database from 'better-sqlite3';
+import type { Embedder } from './embedder';
 
 export interface RulesSection {
   /** Section number as written in the reference, e.g. "7.8". */
@@ -25,7 +31,12 @@ export interface RulesSection {
 }
 
 export interface RulesIndex {
-  search(question: string, limit: number): RulesSection[];
+  /**
+   * The entries a question is about, best first. With the question's vector the
+   * index is searched by meaning too; without it, or if the index has no
+   * embeddings, by keywords only.
+   */
+  search(question: string, limit: number, questionVector?: number[]): RulesSection[];
   /** Sections every answer needs (conventions, cheat sheet), whole and in reference order. */
   alwaysIncluded(): RulesSection[];
   /** The given section numbers that the index knows, with heading and page, in the given order. */
@@ -143,6 +154,8 @@ export function buildRulesIndex(markdown: string, dbPath: string): RulesIndexRep
   const db = new Database(dbPath);
   try {
     db.exec('DROP TABLE IF EXISTS rules');
+    // Embeddings belong to the entries of one build; a rebuild has to embed again.
+    db.exec('DROP TABLE IF EXISTS rules_embeddings');
     db.exec(
       `CREATE VIRTUAL TABLE rules USING fts5(
         section UNINDEXED, heading, parent_heading, page UNINDEXED, table_title, body, always UNINDEXED,
@@ -165,6 +178,49 @@ export function buildRulesIndex(markdown: string, dbPath: string): RulesIndexRep
       .filter((s) => s.page === null)
       .map(({ section, heading }) => ({ section, heading })),
   };
+}
+
+export type RulesEmbeddingReport = { embedded: number } | { embedded: 0; error: string };
+
+/** What an entry is embedded as: where it stands, and what it says. */
+function entryText(e: RulesSection): string {
+  const place = [e.parentHeading, `${e.section} ${e.heading}`].filter(Boolean).join(' – ');
+  return `${place}${e.table ? ` – Tabelle ${e.table}` : ''}\n${e.body}`;
+}
+
+function unitVector(v: number[]): Float32Array {
+  const length = Math.hypot(...v) || 1;
+  return Float32Array.from(v, (x) => x / length);
+}
+
+/**
+ * Stores an embedding for every searchable entry of a built index. If the
+ * embedding model fails, the index keeps no embeddings and is searched by
+ * keywords only; the report says why.
+ */
+export async function embedRulesIndex(dbPath: string, embedder: Embedder): Promise<RulesEmbeddingReport> {
+  const db = new Database(dbPath);
+  try {
+    db.exec('DROP TABLE IF EXISTS rules_embeddings');
+    const entries = db
+      .prepare(`SELECT rowid AS id, section, heading, parent_heading AS parentHeading, page, table_title AS "table", body
+                FROM rules WHERE always = 0 ORDER BY rowid`)
+      .all() as Array<RulesSection & { id: number }>;
+    let vectors: number[][];
+    try {
+      vectors = await embedder.embedDocuments(entries.map(entryText));
+    } catch (error) {
+      return { embedded: 0, error: error instanceof Error ? error.message : String(error) };
+    }
+    db.exec('CREATE TABLE rules_embeddings (entry INTEGER PRIMARY KEY, vector BLOB NOT NULL)');
+    const insert = db.prepare('INSERT INTO rules_embeddings (entry, vector) VALUES (?, ?)');
+    db.transaction(() => {
+      entries.forEach((e, i) => insert.run(e.id, Buffer.from(unitVector(vectors[i]).buffer)));
+    })();
+    return { embedded: entries.length };
+  } finally {
+    db.close();
+  }
 }
 
 /** At most this many rows of one table in the results, so one table can't crowd out the rest. */
@@ -197,36 +253,95 @@ function toFtsQuery(question: string): string | null {
   return words.map((w) => `"${w}"*`).join(' OR ');
 }
 
+/** How far down each ranking reciprocal rank fusion looks, and its damping constant. */
+const FUSION_DEPTH = 50;
+const FUSION_K = 60;
+
+type Entry = RulesSection & { id: number };
+
+/** Drops rows beyond the per-table cap and returns the first `limit` entries. */
+function capped(ranked: Entry[], limit: number): Entry[] {
+  const rowsPerTable = new Map<string, number>();
+  const hits: Entry[] = [];
+  for (const hit of ranked) {
+    if (hit.table !== null) {
+      const key = `${hit.section}\u0000${hit.table}`;
+      const seen = rowsPerTable.get(key) ?? 0;
+      if (seen >= ROWS_PER_TABLE) continue;
+      rowsPerTable.set(key, seen + 1);
+    }
+    hits.push(hit);
+    if (hits.length === limit) break;
+  }
+  return hits;
+}
+
+/** Merges rankings: an entry scores 1/(k + rank) in each ranking it appears in. */
+function fuse(rankings: Entry[][]): Entry[] {
+  const scores = new Map<number, { entry: Entry; score: number }>();
+  for (const ranking of rankings) {
+    ranking.forEach((entry, rank) => {
+      const scored = scores.get(entry.id) ?? { entry, score: 0 };
+      scored.score += 1 / (FUSION_K + rank + 1);
+      scores.set(entry.id, scored);
+    });
+  }
+  return [...scores.values()].sort((a, b) => b.score - a.score).map((s) => s.entry);
+}
+
 export function openRulesIndex(dbPath: string): RulesIndex {
   const db = new Database(dbPath, { readonly: true, fileMustExist: true });
-  const columns = `section, heading, parent_heading AS parentHeading, page, table_title AS "table", body`;
+  const columns = `rowid AS id, section, heading, parent_heading AS parentHeading, page, table_title AS "table", body`;
   const query = db.prepare(
     `SELECT ${columns} FROM rules WHERE rules MATCH ? AND always = 0 ORDER BY bm25(rules) LIMIT ?`
   );
   const always = db.prepare(`SELECT ${columns} FROM rules WHERE always = 1 ORDER BY rowid`);
   const bySection = db.prepare(`SELECT section, heading, page FROM rules WHERE section = ? ORDER BY rowid LIMIT 1`);
 
+  /** Searchable entries with their unit vectors, loaded on first use; empty if the index has no embeddings. */
+  let embedded: Array<{ entry: Entry; vector: Float32Array }> | undefined;
+  function embeddedEntries() {
+    if (embedded) return embedded;
+    const hasEmbeddings = db
+      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'rules_embeddings'`)
+      .get();
+    embedded = hasEmbeddings
+      ? (db
+          .prepare(`SELECT ${columns.replace('rowid AS id', 'rules.rowid AS id')}, vector
+                    FROM rules JOIN rules_embeddings ON rules_embeddings.entry = rules.rowid ORDER BY rules.rowid`)
+          .all() as Array<Entry & { vector: Buffer }>)
+          .map(({ vector, ...entry }) => ({
+            entry,
+            vector: new Float32Array(vector.buffer, vector.byteOffset, vector.byteLength / 4),
+          }))
+      : [];
+    return embedded;
+  }
+
+  function byMeaning(questionVector: number[]): Entry[] {
+    const q = unitVector(questionVector);
+    return embeddedEntries()
+      .filter(({ vector }) => vector.length === q.length)
+      .map(({ entry, vector }) => ({ entry, similarity: vector.reduce((sum, x, i) => sum + x * q[i], 0) }))
+      .sort((a, b) => b.similarity - a.similarity)
+      .map((s) => s.entry);
+  }
+
   return {
-    search(question, limit) {
+    search(question, limit, questionVector) {
       const fts = toFtsQuery(question);
-      if (!fts) return [];
-      const candidates = query.all(fts, limit * 5) as RulesSection[];
-      const rowsPerTable = new Map<string, number>();
-      const hits: RulesSection[] = [];
-      for (const hit of candidates) {
-        if (hit.table !== null) {
-          const key = `${hit.section}\u0000${hit.table}`;
-          const seen = rowsPerTable.get(key) ?? 0;
-          if (seen >= ROWS_PER_TABLE) continue;
-          rowsPerTable.set(key, seen + 1);
-        }
-        hits.push(hit);
-        if (hits.length === limit) break;
+      const meaning = questionVector ? byMeaning(questionVector) : [];
+      const withoutIds = (entries: Entry[]) => entries.map(({ id: _id, ...section }) => section);
+      if (meaning.length === 0) {
+        return fts ? withoutIds(capped(query.all(fts, limit * 5) as Entry[], limit)) : [];
       }
-      return hits;
+      // The keyword ranking is capped first, as for keywords alone: BM25 ranks many rows of one
+      // table alike, which would push the rest down. The ranking by meaning is not (measured on #76).
+      const keywords = fts ? capped(query.all(fts, FUSION_DEPTH * 5) as Entry[], FUSION_DEPTH) : [];
+      return withoutIds(capped(fuse([keywords, meaning.slice(0, FUSION_DEPTH)]), limit));
     },
     alwaysIncluded() {
-      return always.all() as RulesSection[];
+      return (always.all() as Entry[]).map(({ id: _id, ...section }) => section);
     },
     findSections(sections) {
       return sections

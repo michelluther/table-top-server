@@ -7,6 +7,8 @@
  *   Default: rules-index.sqlite3 at the repository root.
  * - OLLAMA_BASE_URL: default http://127.0.0.1:11434
  * - RULES_MODEL: default qwen3.6:35b-a3b
+ * - RULES_EMBEDDING_MODEL: local embedding model in Ollama for searching by
+ *   meaning, default qwen3-embedding:0.6b; empty searches by keywords only
  * - RULES_TOP_K: number of retrieved sections, default 6
  * - RULES_TEMPERATURE: sampling temperature, default 0.2 (rules answers should
  *   not vary from one ask to the next)
@@ -37,6 +39,8 @@ export interface RulesConfig {
   indexPath: string;
   ollamaBaseUrl: string;
   model: string;
+  /** Embedding model for searching by meaning, or null for keywords only. */
+  embeddingModel: string | null;
   /** How much the model may think before answering (RULES_REASONING). */
   reasoningEffort: ReasoningEffort;
   topK: number;
@@ -54,6 +58,7 @@ export function getRulesConfig(env: NodeJS.ProcessEnv = process.env): RulesConfi
     indexPath: env.RULES_INDEX_PATH ?? path.join(root, 'rules-index.sqlite3'),
     ollamaBaseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
     model: env.RULES_MODEL ?? 'qwen3.6:35b-a3b',
+    embeddingModel: (env.RULES_EMBEDDING_MODEL ?? 'qwen3-embedding:0.6b') || null,
     reasoningEffort: REASONING_EFFORTS.find((e) => e === env.RULES_REASONING) ?? 'none',
     topK: Number(env.RULES_TOP_K ?? 6),
     temperature: Number(env.RULES_TEMPERATURE ?? 0.2),
